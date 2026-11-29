@@ -1056,3 +1056,21 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .na-item.new .na-t { font-weight: 700; }
 .na-t { font-size: .92em; word-break: break-word; }
 .na-s { font-size: .74em; color: var(--muted); margin-top: 2px; }
+
+/* ===== v37 ===== */
+/* 상대 밥 사진 꾹 → 댓글 */
+.meal-slot { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.meal-cc { position: absolute; right: 6px; top: 6px; font-style: normal; font-size: .66em; padding: 2px 6px; border-radius: 99px; background: rgba(0,0,0,.5); color: #fff; }
+/* 표정 보냄 알림: 한 줄 */
+#toast.one { white-space: nowrap; font-size: .76em; padding: 9px 14px; max-width: 94vw; gap: 6px; }
+#toast.one > span { overflow: hidden; text-overflow: ellipsis; }
+#toast.one .face { width: 20px; height: 20px; flex-shrink: 0; }
+/* 메모 탭 셋: 버킷 / 메모 모음 / 교환 메모 */
+.memo-tabs.three { grid-template-columns: 1fr 1fr 1fr; }
+.bucket-screen { padding: 14px 24px 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bucket-screen .list-title-row { margin-top: 0; padding-bottom: 14px; }
+.bucket-screen .list-title { font-size: 1.9em; }
+.bucket-screen .scroll { flex: 1; }
+.todo.bk { cursor: pointer; }
+.bk-has { width: 14px; height: 10px; flex-shrink: 0; border-top: 2px solid var(--muted); border-bottom: 2px solid var(--muted); position: relative; opacity: .6; }
+.bk-has::after { content: ''; position: absolute; left: 0; right: 0; top: 2px; border-top: 2px solid var(--muted); }
