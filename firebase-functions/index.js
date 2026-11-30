@@ -4,8 +4,8 @@ const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 admin.initializeApp();
 
-const SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
-const kindOf = (n) => (n.alert ? 'sos' : n.type === 'note' ? 'memo' : ['access', 'color', 'deadline'].includes(n.type) ? 'event' : n.type);
+const SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', bucket: '버킷 리스트', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
+const kindOf = (n) => (n.alert ? 'sos' : n.type === 'note' || n.type === 'bucket' ? 'memo' : ['access', 'color', 'deadline'].includes(n.type) ? 'event' : n.type);
 function parts(n) {
   if (n.title) return { title: n.title, body: n.body || '' };
   const t = n.text || ''; const i = t.indexOf(': ');

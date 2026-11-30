@@ -253,7 +253,7 @@ function visibleDeadlines(owner = S.viewPartner ? YOU : ME) {
 }
 const myMemos = () => db.memos.filter((m) => !m.chat && (m.owner === ME || m.toPartner));
 const memosOn = (s) => myMemos().filter((m) => m.date === s);
-const MEMO_NOTIF = ['memo', 'note'];
+const MEMO_NOTIF = ['memo', 'note', 'bucket'];
 const memoNotifs = () => db.notifs.filter((n) => n.to === ME && MEMO_NOTIF.includes(n.type)).sort((a, b) => b.at - a.at);
 const unreadMemos = () => memoNotifs().filter((n) => !n.read).length;
 /* ① LIST = 오늘 일정 (내 일정 + 상대가 공유한 일정). 완료 체크는 사람마다 따로 */
@@ -269,7 +269,7 @@ const MAX_DAY_PHOTOS = 20;
 const stickerOn = (owner, s) => db.stickers.filter((x) => x.to === owner && x.date === s).sort((a, b) => b.at - a.at)[0];
 const hasEventOn = (owner, s) => visibleEvents(owner).some((e) => covers(e, s));
 
-const NOTIF_SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
+const NOTIF_SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', bucket: '버킷 리스트', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
 /* 휴대폰 알림 창: 가장 큰 주요 알림 = 제목, 부가 설명 = 내용 */
 function notifParts(type, text, extra = {}) {
   if (extra.alert === 'sos') return { title: 'SOS!', body: `${me().name}에게 지금 ${you().name}가 필요해요` };
@@ -336,7 +336,7 @@ function systemNotify(n) {
 }
 /* 앱 안 알림 카드: 고양이 · 제목 · 내용 · 확인 / 취소 */
 let nbarTimer;
-const NOTIF_GO = { memo: 'memo', note: 'memo', photo: 'gallery', event: 'month', access: 'month', color: 'month', deadline: 'month', mood: 'month', sticker: 'month' };
+const NOTIF_GO = { memo: 'memo', note: 'memo', bucket: 'memo', photo: 'gallery', event: 'month', access: 'month', color: 'month', deadline: 'month', mood: 'month', sticker: 'month' };
 function notifCard(n) {
   let el = $('#nbar'); if (!el) { el = document.createElement('div'); el.id = 'nbar'; document.body.appendChild(el); }
   el.innerHTML = `<div class="nb-card"><span class="nb-cat" aria-hidden="true"></span><div class="nb-main"><b class="nb-t">${n.face ? face(n.face) : ''}${esc(nTitle(n))}</b><p class="nb-b">${esc(nBody(n))}</p>
@@ -346,7 +346,7 @@ function notifCard(n) {
   el.onclick = (e) => {
     const b = e.target.closest('[data-nb]'); if (!b) return;
     hide();
-    if (b.dataset.nb === 'ok') { const x = db.notifs.find((y) => y.id === n.id); if (x && !x.read) { x.read = true; save(); } const sc = NOTIF_GO[n.type]; if (sc && !$('.overlay')) { if (S.screen !== sc) go(sc); else if (sc === 'memo' && S.memoTab !== 'all') { S.memoTab = 'all'; render(true); } } }
+    if (b.dataset.nb === 'ok') { const x = db.notifs.find((y) => y.id === n.id); if (x && !x.read) { x.read = true; save(); } const sc = NOTIF_GO[n.type]; if (sc && !$('.overlay')) { const tab = n.type === 'bucket' ? 'bucket' : 'all'; if (S.screen !== sc) go(sc, sc === 'memo' ? { memoTab: tab } : {}); else if (sc === 'memo' && S.memoTab !== tab) { S.memoTab = tab; render(true); } } }
   };
   clearTimeout(nbarTimer); nbarTimer = setTimeout(hide, 6000);
 }
@@ -1061,14 +1061,14 @@ const NOTIF_KINDS = [
   ['mood', '상대의 표정', '상대가 오늘의 표정을 바꾸면'],
   ['sos', 'SOS! · 검은 하트', '눈물·아픔·화남(SOS!), 뽀뽀(하트) 신호'],
   ['poke', '콕 찌르기', '상대가 콕 찌르면 바로 띄우기'],
-  ['memo', '메모 · 댓글', '상대가 보낸 메모, 공지, 댓글'],
+  ['memo', '메모 · 댓글 · 버킷', '상대가 보낸 메모, 댓글, 버킷 리스트 추가·이룸'],
   ['event', '공유 일정', '상대가 공유 일정을 넣거나 고치면'],
   ['deadline', '데드라인 일정', '오늘·내일이 마감인 일정 미리 알려주기'],
   ['photo', '사진 · 밥', '공유 갤러리에 사진이나 식사를 올리면'],
   ['sticker', '스티커', '상대가 내 캘린더에 스티커를 붙이면'],
 ];
 const notifPrefs = () => ({ ...Object.fromEntries(NOTIF_KINDS.map(([k]) => [k, true])), ...(me().notifPrefs || {}) });
-const notifKind = (n) => (n.alert ? 'sos' : n.type === 'note' ? 'memo' : n.type === 'access' || n.type === 'color' ? 'event' : n.type === 'deadline' ? 'event' : n.type);
+const notifKind = (n) => (n.alert ? 'sos' : n.type === 'note' || n.type === 'bucket' ? 'memo' : n.type === 'access' || n.type === 'color' ? 'event' : n.type === 'deadline' ? 'event' : n.type);
 const wantNotif = (n) => notifPrefs()[notifKind(n)] !== false;
 SCREENS.notifs = () => {
   const pr = notifPrefs();
@@ -1645,17 +1645,33 @@ function dayNoteSheet(s) {
 }
 
 /* ---------- 버킷: 화면① LIST 모양으로 제목이 줄줄이, 누르면 메모·내용 더 넣기 ---------- */
+const bkDate = (d) => { const x = parse(d); return `${x.getFullYear() !== new Date().getFullYear() ? `${String(x.getFullYear()).slice(2)}.` : ''}${x.getMonth() + 1}.${x.getDate()} 이룸`; };
+/* 버킷을 이뤘을 때: 상대에게 알림 */
+function bucketDone(b, date) {
+  const was = b.done;
+  Object.assign(b, { done: true, doneDate: date || todayStr(), doneBy: ME, doneAt: Date.now() });
+  if (!was) notify('bucket', `${me().name}님이 버킷을 이뤘어요: ${b.title}`);
+}
+/* 체크 → 언제 이뤘는지 날짜 고르기 */
+function bucketDoneSheet(b) {
+  openSheet(`<div class="sheet-head"><span></span><h3>언제 이뤘어요?</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+    <div class="confirm-sub" style="margin-top:-6px">${esc(b.title)}</div>
+    <div class="date-row"><span>이룬 날</span><input type="date" id="bkd-date" class="date-pill" value="${b.doneDate || todayStr()}" max="${todayStr()}" /></div>
+    <button class="btn block" data-act="bkdOk" style="margin-top:12px">이뤘어요</button>`);
+  actions.bkdOk = () => { bucketDone(b, $('#bkd-date').value || todayStr()); save(); closeSheet(); render(false, true); toast('축하해요! 이뤘어요'); };
+}
 const bucketList = () => db.buckets.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.at - b.at);
 function bucketHTML() {
   const list = bucketList(); const done = list.filter((b) => b.done).length;
   return `<div class="list-screen bucket-screen">
-    ${list.length ? `<div class="bk-count">${done} / ${list.length} 이뤘어요</div>` : ''}
+    <div class="bk-count">${esc(me().name)} · ${esc(you().name)}가 함께 채우는 버킷 리스트${list.length ? ` · ${done} / ${list.length} 이뤘어요` : ''}</div>
     <div class="scroll" id="list-scroll">
       <ul class="todo-list">
         ${list.map((b) => `<li class="todo bk ${b.done ? 'done' : ''}" data-act="bucketOpen" data-id="${b.id}">
           <button class="chk ${b.done ? 'on' : ''}" data-act="bucketToggle" data-id="${b.id}" aria-label="이뤘어요">${b.done ? ICON.check : ''}</button>
           <span class="txt">${esc(b.title)}</span>
           ${b.memo ? '<span class="bk-has" aria-label="메모 있음"></span>' : ''}
+          ${b.done && b.doneDate ? `<span class="todo-when bk-when">${bkDate(b.doneDate)}</span>` : ''}
           ${b.owner !== ME ? `<span class="tag">${esc(you().name)}</span>` : ''}
         </li>`).join('')}
         ${S.bucketAdd ? `<li class="todo"><span class="chk"></span><form data-form="bucketAdd" class="quick-form one-line"><input name="text" id="quick-input" placeholder="하고 싶은 것" autocomplete="off" enterkeyhint="done" /><button type="submit" class="chk quick-save" aria-label="저장">${ICON.check}</button></form></li>`
@@ -1680,14 +1696,16 @@ function bucketSheet(b) {
     <div class="field"><input id="bk-title" value="${esc(b.title)}" placeholder="제목" /></div>
     <div class="field"><textarea id="bk-memo" rows="7" placeholder="메모나 내용을 더 적어보세요 (장소, 날짜, 준비물…)">${esc(b.memo || '')}</textarea></div>
     <div class="switch-row">이뤘어요<button class="switch ${b.done ? 'on' : ''}" id="bk-done"></button></div>
+    <div class="date-row bk-date-row" ${b.done ? '' : 'hidden'}><span>이룬 날</span><input type="date" id="bk-date" class="date-pill" value="${b.doneDate || todayStr()}" max="${todayStr()}" /></div>
     <p class="note" style="padding:4px 0 8px">${esc(whoName(b.owner))} · ${fmtDate(ymd(new Date(b.at)))}${b.editedBy && b.editedBy !== b.owner ? ` · ${esc(whoName(b.editedBy))}가 고침` : ''}</p>
-    <button class="btn danger block" data-act="bkDel">삭제</button>`, { bind: (sh) => { $('#bk-done', sh).onclick = (x) => x.currentTarget.classList.toggle('on'); } });
+    <button class="btn danger block" data-act="bkDel">삭제</button>`, { bind: (sh) => { $('#bk-done', sh).onclick = (x) => { const on = x.currentTarget.classList.toggle('on'); $('.bk-date-row', sh).hidden = !on; }; } });
   actions.bkSave = () => {
     const t = $('#bk-title').value.trim(); if (!t) { toast('제목을 적어주세요'); return; }
     const m = $('#bk-memo').value.trim(); const d = $('#bk-done').classList.contains('on');
     if (t !== b.title || m !== (b.memo || '')) b.editedBy = ME;
-    if (d && !b.done) b.doneAt = Date.now();
-    Object.assign(b, { title: t, memo: m, done: d });
+    Object.assign(b, { title: t, memo: m });
+    if (d) bucketDone(b, $('#bk-date').value || todayStr());
+    else Object.assign(b, { done: false, doneDate: null, doneAt: null, doneBy: null });
     save(); closeSheet(); render(false, true);
   };
   actions.bkDel = () => confirmSheet('이 버킷을 지울까요?', esc(b.title), '지우기', () => { db.buckets = db.buckets.filter((x) => x !== b); save(); render(false, true); }, true);
@@ -2152,7 +2170,7 @@ const actions = {
   composeMemo: () => memoCompose({ date: todayStr() }),
   memoTab: (el) => { S.memoTab = el.dataset.v; S.replyTo = null; S.bucketAdd = false; render(true); },
   bucketNew: () => { S.bucketAdd = true; render(false, true); },
-  bucketToggle: (el) => { const b = db.buckets.find((x) => x.id === el.dataset.id); if (!b) return; b.done = !b.done; b.doneAt = b.done ? Date.now() : null; save(); render(false, true); },
+  bucketToggle: (el) => { const b = db.buckets.find((x) => x.id === el.dataset.id); if (!b) return; if (!b.done) { bucketDoneSheet(b); return; } Object.assign(b, { done: false, doneDate: null, doneAt: null, doneBy: null }); save(); render(false, true); },
   bucketOpen: (el) => { const b = db.buckets.find((x) => x.id === el.dataset.id); if (b) bucketSheet(b); },
   memoPrivate: () => { S.memoPrivate = !S.memoPrivate; render(); },
   memoView: (el) => { S.memoView = el.dataset.v; render(); },
@@ -2452,7 +2470,7 @@ document.addEventListener('submit', (e) => {
     return;
   }
   if (kind === 'bucketAdd') {
-    if (v) { db.buckets.push({ id: uid(), owner: ME, title: v, memo: '', done: false, at: Date.now() }); notify('memo', `${me().name}님이 버킷을 추가했어요: ${v}`); save(); }
+    if (v) { db.buckets.push({ id: uid(), owner: ME, title: v, memo: '', done: false, at: Date.now() }); notify('bucket', `${me().name}님이 버킷을 추가했어요: ${v}`); save(); }
     S.bucketAdd = !!v && !S.blurSave; render(false, true); return;
   }
   if (kind === 'goalAdd') {

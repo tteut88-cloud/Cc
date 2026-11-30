@@ -1094,3 +1094,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .nb-btns button { flex: 1; height: 32px; border-radius: 10px; font-weight: 800; font-size: .86em; border: 1.5px solid var(--fg); }
 .nb-ok { background: var(--fg); color: var(--bg); }
 .nb-no { background: transparent; color: var(--fg); }
+
+/* ===== v39 버킷: 이룬 날짜 ===== */
+.bk-when { font-size: .72em; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.bk-date-row[hidden] { display: none; }
