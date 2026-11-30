@@ -46,3 +46,9 @@ Firebase 콘솔에서 한 번만 해둘 것:
 
 ## 폰트
 [Wanted Sans](https://github.com/wanteddev/wanted-sans) — SIL Open Font License 1.1 (`assets/fonts/OFL.txt`)
+
+## 앱을 꺼도 휴대폰에 알림 오게 하기 (푸시)
+1. Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 → **키 쌍 생성** → 나온 키를 `cloud.js`의 `VAPID_KEY`에 넣기
+2. Firebase 요금제를 **Blaze**로 바꾸기 (둘이 쓰는 양은 무료 한도 안)
+3. 컴퓨터에서 `npm i -g firebase-tools` → `firebase login` → 이 폴더에서 `firebase deploy --only functions,firestore:rules`
+4. 아이폰: 홈 화면에 추가한 앱에서 설정 → 알림 허용 켜기 (iOS 16.4 이상)

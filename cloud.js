@@ -19,6 +19,9 @@ const SAME_ORIGIN_AUTH = /(^|\.)(meow-ced8f\.web\.app|meow-ced8f\.firebaseapp\.c
 if (SAME_ORIGIN_AUTH) CONFIG.authDomain = location.hostname;
 const IS_STANDALONE_APP = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const LS = 'nneow.cloud';
+/* 앱을 꺼도 휴대폰에 알림이 오게 하는 웹 푸시 키
+   Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 → '키 쌍 생성' 후 나온 키를 넣어 주세요 */
+const VAPID_KEY = '';
 const ARRAYS = ['events', 'deadlines', 'memos', 'todos', 'notifs', 'moodLog', 'gallery', 'stickers', 'pokes', 'goals', 'dayNotes', 'buckets'];
 
 const available = typeof firebase !== 'undefined';
@@ -122,6 +125,7 @@ function subscribe(cid) {
     snap.docs.forEach((d) => { const v = d.data(); if (v && typeof v.json === 'string') m.set(d.id, v.json); });
     if (snap.metadata.fromCache && !m.size) return; // 비어 있는 캐시는 무시하고 서버 응답을 기다림
     st.status = 'live'; st.error = '';
+    if (!st.pushTried) { st.pushTried = true; setPush(true); }
     if (st.timer) { st.synced = m; flush(); hooks.onStatus(); return; } // 내 변경을 먼저 보내고, 다음 스냅샷에서 반영
     st.synced = m;
     const cur = flatten(hooks.getDb());
@@ -337,6 +341,22 @@ async function disconnect() {
   if (auth) await auth.signOut().catch(() => {});
 }
 
+/* ---------- 휴대폰 푸시 (앱을 꺼도 오는 알림) ---------- */
+async function setPush(on) {
+  const c = info(); if (!c || !st.user || !fs) return false;
+  const ref = fs.collection('couples').doc(c.cid).collection('tokens').doc(st.user.uid);
+  if (!on || localStorage.getItem('nneow.notifOff') === '1') { await ref.set({ role: c.role, on: false }, { merge: true }).catch(() => {}); return false; }
+  if (!VAPID_KEY || !firebase.messaging || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return false;
+  try {
+    if (!(await firebase.messaging.isSupported())) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const token = await firebase.messaging().getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) return false;
+    await ref.set({ role: c.role, token, on: true, ua: navigator.userAgent.slice(0, 120), at: firebase.firestore.FieldValue.serverTimestamp() });
+    st.push = true; return true;
+  } catch (e) { st.pushErr = e.code || e.message; return false; }
+}
+
 /* ---------- 시작 ---------- */
 function start(h) {
   hooks = h;
@@ -360,7 +380,9 @@ function start(h) {
 
 window.nneowCloud = {
   available, start, push, flush, info, signInGoogle, signInAnon, signInEmail, createCouple, joinCouple, changeCode, disconnect,
-  addPassword, leaveCouple,
+  addPassword, leaveCouple, setPush,
+  get pushOn() { return !!st.push; },
+  get pushReady() { return !!VAPID_KEY; },
   get hasLastDb() { return !!lastDb(); },
   get lastDbCount() { const d = lastDb(); return d ? (d.events || []).length + (d.memos || []).length + (d.gallery || []).length : 0; },
   sameOriginAuth: SAME_ORIGIN_AUTH,

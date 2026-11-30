@@ -269,8 +269,17 @@ const MAX_DAY_PHOTOS = 20;
 const stickerOn = (owner, s) => db.stickers.filter((x) => x.to === owner && x.date === s).sort((a, b) => b.at - a.at)[0];
 const hasEventOn = (owner, s) => visibleEvents(owner).some((e) => covers(e, s));
 
+const NOTIF_SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
+/* 휴대폰 알림 창: 가장 큰 주요 알림 = 제목, 부가 설명 = 내용 */
+function notifParts(type, text, extra = {}) {
+  if (extra.alert === 'sos') return { title: 'SOS!', body: `${me().name}에게 지금 ${you().name}가 필요해요` };
+  if (extra.alert === 'heart') return { title: '🖤', body: `${me().name}가 하트를 보냈어요` };
+  const i = text.indexOf(': ');
+  if (i > 0) return { title: text.slice(0, i), body: text.slice(i + 2) };
+  return { title: text, body: NOTIF_SUB[type] || 'nneow' };
+}
 function notify(type, text, extra = {}) {
-  db.notifs.push({ id: uid(), to: YOU, from: ME, type, text, at: Date.now(), read: false, ...extra });
+  db.notifs.push({ id: uid(), to: YOU, from: ME, type, text, ...notifParts(type, text, extra), at: Date.now(), read: false, ...extra });
   if (db.notifs.length > 200) db.notifs = db.notifs.slice(-200);
 }
 
@@ -313,13 +322,33 @@ function toastHTML(html, cls = '') {
 const toast = (s) => toastHTML(esc(s));
 
 const notifOff = () => localStorage.getItem('nneow.notifOff') === '1';
+const nTitle = (n) => n.title || (n.text.includes(': ') ? n.text.slice(0, n.text.indexOf(': ')) : n.text);
+const nBody = (n) => (n.title ? n.body || '' : n.text.includes(': ') ? n.text.slice(n.text.indexOf(': ') + 2) : NOTIF_SUB[n.type] || 'nneow');
 function systemNotify(n) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || notifOff()) return;
+  if (document.visibilityState === 'visible') return; // 화면을 보고 있으면 앱 안의 알림 카드로
+  const opt = { body: nBody(n), icon: 'assets/icons/cat.png', badge: 'assets/icons/cat.png', tag: n.id, data: { id: n.id } };
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.ready.then((r) => r.showNotification('nneow', { body: n.text, icon: 'assets/icons/icon-192.png', tag: n.id }));
-    } else new Notification('nneow', { body: n.text, icon: 'assets/icons/icon-192.png' });
+      navigator.serviceWorker.ready.then((r) => r.showNotification(nTitle(n), { ...opt, actions: [{ action: 'ok', title: '확인' }, { action: 'no', title: '취소' }] }));
+    } else new Notification(nTitle(n), opt);
   } catch { /* 무시 */ }
+}
+/* 앱 안 알림 카드: 고양이 · 제목 · 내용 · 확인 / 취소 */
+let nbarTimer;
+const NOTIF_GO = { memo: 'memo', note: 'memo', photo: 'gallery', event: 'month', access: 'month', color: 'month', deadline: 'month', mood: 'month', sticker: 'month' };
+function notifCard(n) {
+  let el = $('#nbar'); if (!el) { el = document.createElement('div'); el.id = 'nbar'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="nb-card"><span class="nb-cat" aria-hidden="true"></span><div class="nb-main"><b class="nb-t">${n.face ? face(n.face) : ''}${esc(nTitle(n))}</b><p class="nb-b">${esc(nBody(n))}</p>
+    <div class="nb-btns"><button class="nb-ok" data-nb="ok">확인</button><button class="nb-no" data-nb="no">취소</button></div></div></div>`;
+  el.classList.add('show');
+  const hide = () => { el.classList.remove('show'); clearTimeout(nbarTimer); };
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-nb]'); if (!b) return;
+    hide();
+    if (b.dataset.nb === 'ok') { const x = db.notifs.find((y) => y.id === n.id); if (x && !x.read) { x.read = true; save(); } const sc = NOTIF_GO[n.type]; if (sc && !$('.overlay')) { if (S.screen !== sc) go(sc); else if (sc === 'memo' && S.memoTab !== 'all') { S.memoTab = 'all'; render(true); } } }
+  };
+  clearTimeout(nbarTimer); nbarTimer = setTimeout(hide, 6000);
 }
 
 /* 다른 탭(상대방)에서 바뀐 내용 실시간 반영 */
@@ -332,7 +361,7 @@ function applyRemote(next, persist) {
   fresh.forEach((n) => {
     if (!wantNotif(n)) return; // 알림 설정에서 끈 것
     if (n.alert) { systemNotify(n); return; } // SOS!·하트는 큰 알림으로만
-    toastHTML(n.face ? `${face(n.face)} ${esc(n.text)}` : esc(n.text));
+    if (n.type !== 'poke') notifCard(n);
     systemNotify(n);
   });
   const pm = db.moods[YOU]; // 상대가 바꾼 표정을 아직 못 봤다면 (1시간 이내) 지금 보여줌
@@ -469,14 +498,31 @@ SCREENS.weekly = () => {
       <ul class="todo-list">
         ${goals.map((g) => { const on = isDone(g, ME); return `<li class="todo quick ${on ? 'done' : ''}" data-lp="goal" data-id="${g.id}">
           <button class="tri ${on ? 'on' : ''}" data-act="toggleGoal" data-id="${g.id}" aria-label="달성">${tri(on)}</button><span class="txt">${esc(g.text)}</span></li>`; }).join('')}
-        ${S.quickAdd ? `<li class="todo quick"><span class="tri">${tri()}</span><form data-form="goalAdd" class="quick-form"><input name="text" id="quick-input" placeholder="이번 주 목표" autocomplete="off" enterkeyhint="done" /></form></li>`
+        ${S.quickAdd ? `<li class="todo quick"><span class="tri">${tri()}</span><form data-form="goalAdd" class="quick-form one-line"><input name="text" id="quick-input" placeholder="이번 주 목표" autocomplete="off" enterkeyhint="done" /><button type="submit" class="chk quick-save" aria-label="저장">${ICON.check}</button></form></li>`
           : (goals.length ? '' : '<li class="empty">빈 곳을 누르면 이번 주 목표를 적을 수 있어요</li>')}
       </ul>
       <div class="list-space"></div>
     </div>
   </section>`;
 };
-after.weekly = () => after.list();
+/* 한 줄 입력칸: 엔터·완료(한글 조합 중이어도) → 등록, 키보드를 닫으면 적은 내용 저장 */
+function oneLineInput(i, close) {
+  const f = i.form; let sent = false;
+  const send = (blur) => { if (sent || !i.isConnected) return; if (!i.value.trim()) { if (blur) close(); return; } sent = true; S.blurSave = !!blur; f.requestSubmit(); S.blurSave = false; };
+  i.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); setTimeout(() => send(false), 30); } });
+  i.addEventListener('blur', () => setTimeout(() => { if (f.contains(document.activeElement)) return; send(true); }, 180));
+  i.focus();
+}
+after.weekly = () => {
+  const sc = $('#list-scroll'); let sy = 0;
+  sc.addEventListener('pointerdown', (e) => { sy = e.clientY; });
+  sc.addEventListener('pointerup', (e) => {
+    if (e.target.closest('.todo:not(.empty), button, input, form')) return;
+    if (Math.abs(e.clientY - sy) > 12 || S.quickAdd) return;
+    S.quickAdd = true; render(false, true);
+  });
+  const i = $('#quick-input'); if (i) oneLineInput(i, () => { S.quickAdd = false; render(false, true); });
+};
 
 after.list = () => {
   // 빈 곳을 누르면 바로 적기
@@ -1603,7 +1649,7 @@ const bucketList = () => db.buckets.slice().sort((a, b) => (a.done ? 1 : 0) - (b
 function bucketHTML() {
   const list = bucketList(); const done = list.filter((b) => b.done).length;
   return `<div class="list-screen bucket-screen">
-    <div class="list-title-row"><span class="list-title">버킷</span><span class="wk-pct">${list.length ? `${done} / ${list.length}` : ''}</span></div>
+    ${list.length ? `<div class="bk-count">${done} / ${list.length} 이뤘어요</div>` : ''}
     <div class="scroll" id="list-scroll">
       <ul class="todo-list">
         ${list.map((b) => `<li class="todo bk ${b.done ? 'done' : ''}" data-act="bucketOpen" data-id="${b.id}">
@@ -1612,7 +1658,7 @@ function bucketHTML() {
           ${b.memo ? '<span class="bk-has" aria-label="메모 있음"></span>' : ''}
           ${b.owner !== ME ? `<span class="tag">${esc(you().name)}</span>` : ''}
         </li>`).join('')}
-        ${S.bucketAdd ? `<li class="todo"><span class="chk"></span><form data-form="bucketAdd" class="quick-form"><input name="text" id="quick-input" placeholder="하고 싶은 것" autocomplete="off" enterkeyhint="done" /></form></li>`
+        ${S.bucketAdd ? `<li class="todo"><span class="chk"></span><form data-form="bucketAdd" class="quick-form one-line"><input name="text" id="quick-input" placeholder="하고 싶은 것" autocomplete="off" enterkeyhint="done" /><button type="submit" class="chk quick-save" aria-label="저장">${ICON.check}</button></form></li>`
           : list.length ? '' : '<li class="empty">같이 하고 싶은 걸 적어보세요<br/>빈 곳이나 ＋를 누르면 바로 적을 수 있어요</li>'}
       </ul>
       <div class="list-space"></div>
@@ -1627,8 +1673,7 @@ function afterBucket() {
     if (Math.abs(e.clientY - sy) > 12 || S.bucketAdd) return;
     S.bucketAdd = true; render(false, true);
   });
-  const i = $('#quick-input');
-  if (i) { i.focus(); i.addEventListener('blur', () => setTimeout(() => { if (S.bucketAdd && !i.value.trim() && document.activeElement !== i) { S.bucketAdd = false; render(false, true); } }, 200)); }
+  const i = $('#quick-input'); if (i) oneLineInput(i, () => { S.bucketAdd = false; render(false, true); });
 }
 function bucketSheet(b) {
   openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>버킷</h3><button class="icon-btn" data-act="bkSave">${ICON.check}</button></div>
@@ -2157,10 +2202,11 @@ const actions = {
   askNotif: async () => { // 누를 때마다 허용됨 ↔ 허용 안 됨
     if (!('Notification' in window)) { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
     localStorage.setItem('nneow.notifAsked', '1');
-    if (Notification.permission === 'granted' && !notifOff()) { localStorage.setItem('nneow.notifOff', '1'); render(); toast('알림을 껐어요'); return; }
+    if (Notification.permission === 'granted' && !notifOff()) { localStorage.setItem('nneow.notifOff', '1'); if (C() && C().setPush) C().setPush(false); render(); toast('알림을 껐어요'); return; }
     localStorage.removeItem('nneow.notifOff');
     if (Notification.permission === 'denied') { render(); toast('휴대폰 설정 → 알림에서 nneow를 허용해 주세요'); return; }
     const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (p === 'granted' && C() && C().setPush) C().setPush(true);
     render(); toast(p === 'granted' ? '알림을 켰어요' : '알림이 꺼져 있어요');
   },
   refreshWx: async () => { toast('날씨를 불러오는 중…'); await loadWeather(true); render(); },
@@ -2407,11 +2453,11 @@ document.addEventListener('submit', (e) => {
   }
   if (kind === 'bucketAdd') {
     if (v) { db.buckets.push({ id: uid(), owner: ME, title: v, memo: '', done: false, at: Date.now() }); notify('memo', `${me().name}님이 버킷을 추가했어요: ${v}`); save(); }
-    S.bucketAdd = !!v; render(false, true); return;
+    S.bucketAdd = !!v && !S.blurSave; render(false, true); return;
   }
   if (kind === 'goalAdd') {
     if (v) { db.goals.push({ id: uid(), owner: ME, week: S.weekStart || weekOf(todayStr()), text: v, doneBy: {}, createdAt: Date.now() }); save(); }
-    S.quickAdd = !!v; render(); const i = $('#quick-input'); if (i) i.focus();
+    S.quickAdd = !!v && !S.blurSave; render(false, true);
     return;
   }
   if (kind === 'quickAdd') {

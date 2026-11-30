@@ -1,5 +1,5 @@
 // 오프라인에서도 앱 화면이 열리도록 기본 파일을 캐시합니다.
-const CACHE = 'nneow-v37';
+const CACHE = 'nneow-v38';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const SHELL = [
   './assets/vendor/firebase-app-compat.js',
   './assets/vendor/firebase-auth-compat.js',
   './assets/vendor/firebase-firestore-compat.js',
+  './assets/vendor/firebase-messaging-compat.js',
+  './assets/icons/cat.png',
   './manifest.webmanifest',
   './assets/fonts/WantedSansVariable.woff2',
   './assets/icons/icon-192.png',
@@ -54,4 +56,28 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
   );
+});
+
+/* 앱을 꺼도 오는 알림 (휴대폰 푸시): 제목 = 주요 알림, 내용 = 부가 설명 */
+self.addEventListener('push', (e) => {
+  let p = {}; try { p = e.data ? e.data.json() : {}; } catch { p = { data: { title: 'nneow', body: e.data ? e.data.text() : '' } }; }
+  const d = p.data || p.notification || p;
+  const title = d.title || 'nneow';
+  const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    if (!ios && cs.some((c) => c.visibilityState === 'visible')) return; // 앱을 보고 있으면 앱 안 카드로
+    return self.registration.showNotification(title, {
+      body: d.body || '', icon: './assets/icons/cat.png', badge: './assets/icons/cat.png', tag: d.id || undefined,
+      data: { id: d.id || '' }, actions: [{ action: 'ok', title: '확인' }, { action: 'no', title: '취소' }],
+    });
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  if (e.action === 'no') return; // 취소
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => 'focus' in x);
+    if (c) return c.focus();
+    return self.clients.openWindow(self.registration.scope);
+  }));
 });
