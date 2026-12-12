@@ -1098,3 +1098,40 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* ===== v39 버킷: 이룬 날짜 ===== */
 .bk-when { font-size: .72em; color: var(--accent); font-weight: 700; white-space: nowrap; }
 .bk-date-row[hidden] { display: none; }
+
+/* ===== v40 ===== */
+/* 아래 아이콘 5개 */
+.bottombar { grid-template-columns: repeat(5, 1fr); }
+.bottombar button { margin: 0 4px; }
+.bottombar .ico { width: 30px; height: 30px; }
+/* 머리줄: 돋보기 + 클립 */
+.month-head { grid-template-columns: 92px 1fr 92px; }
+.month-head .smile-btn { justify-self: start; margin-left: 4px; }
+.mh-right { display: flex; justify-content: flex-end; gap: 2px; }
+.mh-right .icon-btn { width: 42px; height: 44px; }
+.link-ico { display: inline-block; width: 28px; height: 28px; background: currentColor; -webkit-mask: url(assets/icons/link.png) center / contain no-repeat; mask: url(assets/icons/link.png) center / contain no-repeat; }
+.clip-btn.on { background: var(--fg); color: var(--bg); }
+.clip-btn.on:active { background: var(--fg); }
+/* 데이트 캘린더 표시 */
+.cell.dm-must { background: color-mix(in srgb, var(--fg) 13%, var(--bg)); }
+.cell.dm-must.today { background: color-mix(in srgb, var(--fg) 13%, var(--bg)); }
+.dm-line { position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(to top right, transparent calc(50% - .7px), #e5484d calc(50% - .7px), #e5484d calc(50% + .7px), transparent calc(50% + .7px)); }
+.cell.dm-edit { cursor: pointer; }
+.grid:has(.dm-edit) .bars { opacity: .35; pointer-events: none; }
+.date-bar { display: flex; align-items: center; gap: 10px; margin: 0 12px 6px; padding: 8px 10px 8px 12px; border: 2px solid var(--fg); border-radius: 14px; font-size: .82em; flex-shrink: 0; }
+.date-bar .link-ico { width: 22px; height: 22px; }
+.date-bar b { font-weight: 900; margin-right: auto; }
+.dl-leg { display: flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.dl-leg i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line-strong); display: inline-block; }
+.lg-no { background: linear-gradient(to top right, transparent calc(50% - .7px), #e5484d calc(50% - .7px), #e5484d calc(50% + .7px), transparent calc(50% + .7px)); }
+.lg-must { background: color-mix(in srgb, var(--fg) 13%, var(--bg)); }
+.date-bar button { background: var(--fg); color: var(--bg); font-weight: 800; border-radius: 9px; padding: 6px 12px; }
+/* 규칙서 */
+.rules-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 20px calc(16px + env(safe-area-inset-bottom)); }
+.rules-wrap textarea { flex: 1; width: 100%; resize: none; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1.02em; line-height: 1.75; padding: 8px 2px; }
+.rules-meta { color: var(--muted); font-size: .76em; text-align: right; padding-top: 6px; border-top: 1px solid var(--line); }
+.month-head { grid-template-columns: 52px 1fr 88px; padding: 0 6px; }
+.month-head .smile-btn { margin-left: 0; }
+.month-title { white-space: nowrap; }
+.mh-center .icon-btn { width: 28px; }
+.mh-right .icon-btn { width: 40px; }

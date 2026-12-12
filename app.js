@@ -32,6 +32,9 @@ const ICON = {
   right: I('<path d="M9 5l7 7-7 7"/>'),
   search: I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'),
   square: I('<rect x="4" y="4" width="16" height="16" rx="3.5"/>'),
+  hash: I('<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>'),
+  star: I('<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5"/>'),
+  diamond: I('<path d="M12 3 21 12 12 21 3 12z"/>'),
   plus: I('<path d="M12 4v16M4 12h16"/>'),
   menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   circle: I('<circle cx="12" cy="12" r="8.5"/>'),
@@ -146,7 +149,7 @@ function emptyDb() {
       b: { name: '상대', colors: { ...DEFAULT_COLORS, shared: '#ff8fb1' }, font: 'wanted', theme: 'light', fs: 1, allowAccess: false },
     },
     events: [], deadlines: [], memos: [], todos: [], moods: {}, moodLog: [], photos: { a: {}, b: {} }, notifs: [],
-    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [],
+    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [],
   };
 }
 function ensureShape(d) {
@@ -253,7 +256,7 @@ function visibleDeadlines(owner = S.viewPartner ? YOU : ME) {
 }
 const myMemos = () => db.memos.filter((m) => !m.chat && (m.owner === ME || m.toPartner));
 const memosOn = (s) => myMemos().filter((m) => m.date === s);
-const MEMO_NOTIF = ['memo', 'note', 'bucket'];
+const MEMO_NOTIF = ['memo', 'note', 'bucket', 'rules'];
 const memoNotifs = () => db.notifs.filter((n) => n.to === ME && MEMO_NOTIF.includes(n.type)).sort((a, b) => b.at - a.at);
 const unreadMemos = () => memoNotifs().filter((n) => !n.read).length;
 /* ① LIST = 오늘 일정 (내 일정 + 상대가 공유한 일정). 완료 체크는 사람마다 따로 */
@@ -269,7 +272,7 @@ const MAX_DAY_PHOTOS = 20;
 const stickerOn = (owner, s) => db.stickers.filter((x) => x.to === owner && x.date === s).sort((a, b) => b.at - a.at)[0];
 const hasEventOn = (owner, s) => visibleEvents(owner).some((e) => covers(e, s));
 
-const NOTIF_SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', bucket: '버킷 리스트', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
+const NOTIF_SUB = { mood: '오늘의 표정', memo: '메모', note: '메모', bucket: '버킷 리스트', date: '데이트 캘린더', rules: '규칙서', event: '공유 일정', access: '공유 일정', color: '공유 일정', deadline: '데드라인', photo: '공유 갤러리', poke: '콕 찌르기', sticker: '스티커' };
 /* 휴대폰 알림 창: 가장 큰 주요 알림 = 제목, 부가 설명 = 내용 */
 function notifParts(type, text, extra = {}) {
   if (extra.alert === 'sos') return { title: 'SOS!', body: `${me().name}에게 지금 ${you().name}가 필요해요` };
@@ -336,7 +339,7 @@ function systemNotify(n) {
 }
 /* 앱 안 알림 카드: 고양이 · 제목 · 내용 · 확인 / 취소 */
 let nbarTimer;
-const NOTIF_GO = { memo: 'memo', note: 'memo', bucket: 'memo', photo: 'gallery', event: 'month', access: 'month', color: 'month', deadline: 'month', mood: 'month', sticker: 'month' };
+const NOTIF_GO = { memo: 'memo', note: 'memo', bucket: 'memo', rules: 'rules', date: 'month', photo: 'gallery', event: 'month', access: 'month', color: 'month', deadline: 'month', mood: 'month', sticker: 'month' };
 function notifCard(n) {
   let el = $('#nbar'); if (!el) { el = document.createElement('div'); el.id = 'nbar'; document.body.appendChild(el); }
   el.innerHTML = `<div class="nb-card"><span class="nb-cat" aria-hidden="true"></span><div class="nb-main"><b class="nb-t">${n.face ? face(n.face) : ''}${esc(nTitle(n))}</b><p class="nb-b">${esc(nBody(n))}</p>
@@ -346,7 +349,7 @@ function notifCard(n) {
   el.onclick = (e) => {
     const b = e.target.closest('[data-nb]'); if (!b) return;
     hide();
-    if (b.dataset.nb === 'ok') { const x = db.notifs.find((y) => y.id === n.id); if (x && !x.read) { x.read = true; save(); } const sc = NOTIF_GO[n.type]; if (sc && !$('.overlay')) { const tab = n.type === 'bucket' ? 'bucket' : 'all'; if (S.screen !== sc) go(sc, sc === 'memo' ? { memoTab: tab } : {}); else if (sc === 'memo' && S.memoTab !== tab) { S.memoTab = tab; render(true); } } }
+    if (b.dataset.nb === 'ok') { const x = db.notifs.find((y) => y.id === n.id); if (x && !x.read) { x.read = true; save(); } const sc = NOTIF_GO[n.type]; if (n.type === 'date') { S.dateFilter = true; S.viewPartner = false; S.photoMode = false; } if (sc && !$('.overlay')) { const tab = n.type === 'bucket' ? 'bucket' : 'all'; if (S.screen !== sc) go(sc, sc === 'memo' ? { memoTab: tab } : {}); else if (sc === 'memo' && S.memoTab !== tab) { S.memoTab = tab; render(true); } } }
   };
   clearTimeout(nbarTimer); nbarTimer = setTimeout(hide, 6000);
 }
@@ -367,7 +370,8 @@ function applyRemote(next, persist) {
   const pm = db.moods[YOU]; // 상대가 바꾼 표정을 아직 못 봤다면 (1시간 이내) 지금 보여줌
   if (pm && !pm.seenAt && Date.now() - pm.at < HOUR && S.sessionFaceAt !== pm.at) { S.sessionFaceAt = null; refreshSessionFace(false); bumpSmile = true; }
   applyPrefs();
-  if (!$('.overlay')) { render(false, true); showPokes(); } else renderQuiet = true;
+  if ($('.overlay') || (S.screen === 'rules' && document.activeElement && document.activeElement.id === 'rules-text')) renderQuiet = true;
+  else { render(false, true); showPokes(); }
 }
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY || !e.newValue) return;
@@ -566,6 +570,16 @@ const HOLIDAYS = (s) => HOL_LUNAR[s] || HOL_FIXED[s.slice(5)] || '';
 const PUBLIC_HOL = ['신정', '삼일절', '어린이날', '현충일', '광복절', '개천절', '한글날', '크리스마스', '설날', '설날 연휴', '추석', '추석 연휴', '부처님오신날'];
 const isPublicHoliday = (s) => PUBLIC_HOL.includes(HOLIDAYS(s)); // 빨간 날
 
+/* ---------- 데이트 캘린더 (둘이 같이 고치는 표시: 못 보는 날 / 꼭 봐야 하는 날) ---------- */
+const roleSym = (r) => (r === 'a' ? 'hash' : 'star'); // 사용자1 = #, 사용자2 = *
+const dateMark = (s) => db.dateMarks.find((x) => x.date === s) || null;
+function cycleDateMark(s) { // 없음 → 못 봐요 → 꼭 봐요 → 없음
+  const cur = dateMark(s); const next = !cur ? 'no' : cur.kind === 'no' ? 'must' : null;
+  db.dateMarks = db.dateMarks.filter((x) => x.date !== s);
+  if (next) db.dateMarks.push({ id: s, date: s, kind: next, by: ME, at: Date.now() });
+  S.dateEdited = true; save(); render(false, true);
+}
+
 /* ---------- ② 월 달력 ---------- */
 const BAR_TOP = 37, BAR_STEP = 19, MAX_LANES = 4; // 일정 막대: 4개까지 같은 두께로
 SCREENS.month = () => {
@@ -595,9 +609,11 @@ SCREENS.month = () => {
     const stk = !out && stickerOn(owner, s);
     const blocked = S.placing && !out && hasEventOn(YOU, s);
     const inRange = !out && r0 && s >= r0 && s <= r1;
+    const dmk = !out && (S.dateFilter || S.dateMode) ? dateMark(s) : null;
     return `
-        <div class="cell ${i === 0 || (!out && isPublicHoliday(s)) ? 'sun' : ''} ${out ? 'out' : ''} ${wrap ? 'wrap' : ''} ${rainy ? 'rainy' : ''} ${hol && !S.photoMode ? 'has-hol' : ''} ${s === t ? 'today' : ''} ${inRange ? 'in-range' : ''} ${S.photoMode ? 'pmode' : ''} ${blocked ? 'blocked' : ''} ${S.placing && !blocked ? 'placeable' : ''}"
+        <div class="cell ${i === 0 || (!out && isPublicHoliday(s)) ? 'sun' : ''} ${out ? 'out' : ''} ${wrap ? 'wrap' : ''} ${rainy ? 'rainy' : ''} ${hol && !S.photoMode ? 'has-hol' : ''} ${s === t ? 'today' : ''} ${inRange ? 'in-range' : ''} ${S.photoMode ? 'pmode' : ''} ${blocked ? 'blocked' : ''} ${S.placing && !blocked ? 'placeable' : ''} ${dmk ? 'dm-' + dmk.kind : ''} ${S.dateMode && !out ? 'dm-edit' : ''}"
              data-act="day" data-lp="range" data-date="${s}">
+          ${dmk && dmk.kind === 'no' ? '<span class="dm-line"></span>' : ''}
           <div class="num-wrap">${rainy ? '<span class="rainbox"></span>' : ''}<span class="num">${d.getDate()}</span></div>
           ${memoCol ? `<span class="memo-bar" style="--c:${memoCol}"></span>` : ''}
           ${S.photoMode
@@ -653,15 +669,17 @@ SCREENS.month = () => {
       <div class="mh-center"><button class="icon-btn" data-act="prevMonth" aria-label="이전 달">${ICON.left}</button>
       <button class="month-title" data-act="pickMonth">${y}년 ${m + 1}월</button>
       <button class="icon-btn" data-act="nextMonth" aria-label="다음 달">${ICON.right}</button></div>
-      <button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button>
+      <span class="mh-right"><button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="데이트 캘린더"><span class="link-ico"></span></button></span>
     </header>
+    ${S.dateMode ? `<div class="date-bar"><span class="link-ico"></span><b>데이트 캘린더</b><span class="dl-leg"><i class="lg-no"></i>못 봐요</span><span class="dl-leg"><i class="lg-must"></i>꼭 봐요</span><button data-act="dateDone">완료</button></div>` : ''}
     ${S.rangeStart && S.rangeEnd ? `<div class="range-pop" id="range-pop"><button data-act="rangeToggle" data-v="event" class="rp-opt ${S.rangeEv !== false ? 'on' : ''}"><i></i>연속 일정</button><button data-act="rangeToggle" data-v="deadline" class="rp-opt ${S.rangeDl ? 'on' : ''}"><i></i>◢ 데드라인</button><button data-act="rangeGo" class="rp-go">입력하기</button></div>` : ''}
     ${S.placing ? `<div class="place-hint">${STICKERS[S.placing].svg}<span>붙이고 싶은 자리를 눌러주세요</span><button data-act="cancelPlace">취소</button></div>` : ''}
     <div class="weekdays">${WD.map((d, i) => `<span class="${i === 0 ? 'sun' : ''}">${d}</span>`).join('')}</div>
     <div class="grid" id="grid">${html}</div>
     <nav class="bottombar">
       <button data-act="toMemo" data-lp="square" aria-label="메모">${ICON.square}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
-      <button data-act="togglePartner" data-lp="plus" aria-label="상대 캘린더 전환">${ICON.plus}</button>
+      <button data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON[roleSym(S.viewPartner ? ME : YOU)]}</button>
+      <button data-act="home" data-lp="plus" aria-label="홈">${ICON.diamond}</button>
       <button data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.bars}</button>
       <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.circle}</button>
     </nav>
@@ -1028,12 +1046,40 @@ SCREENS.gallery = () => {
   </section>`;
 };
 
+/* ---------- 규칙서: 둘이 같이 쓰고 고치는 메모 ---------- */
+SCREENS.rules = () => {
+  const r = db.settings.rules || {};
+  return `<section class="screen">
+    ${topbar('규칙서')}
+    <div class="rules-wrap">
+      <textarea id="rules-text" placeholder="우리 둘의 규칙을 적어보세요&#10;&#10;예) 1. 싸워도 그날 안에 풀기&#10;2. 연락 안 될 땐 미리 말하기">${esc(r.text || '')}</textarea>
+      <div class="rules-meta" id="rules-meta">${r.at ? `${esc(whoName(r.by))}가 마지막으로 고침 · ${ago(r.at)}` : '둘 다 고칠 수 있어요'}</div>
+    </div>
+  </section>`;
+};
+after.rules = () => {
+  const ta = $('#rules-text'); let t0 = ta.value, timer;
+  const commit = () => {
+    clearTimeout(timer); const v = ta.value;
+    if (v === ((db.settings.rules || {}).text || '')) return;
+    db.settings.rules = { text: v, by: ME, at: Date.now() }; save();
+    $('#rules-meta').textContent = '저장했어요';
+  };
+  ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(commit, 700); });
+  ta.addEventListener('blur', () => {
+    commit();
+    if (ta.value !== t0) { t0 = ta.value; notify('rules', `${me().name}님이 규칙서를 고쳤어요: ${ta.value.trim().split('\n')[0].slice(0, 40) || '(비어 있음)'}`); save(); }
+    if (renderQuiet) { renderQuiet = false; render(false, true); }
+  });
+};
+
 /* ---------- ⑦ 설정 ---------- */
 SCREENS.settings = () => `
   <section class="screen">
     ${topbar('설정')}
     <div class="scroll">
       <ul class="menu">
+        <li><button data-act="toRules">규칙서<span class="val">${esc(((db.settings.rules || {}).text || '').split('\n')[0].slice(0, 14))}</span>${ICON.right}</button></li>
         <li><button data-act="pickFont">글씨체 변경<span class="val">${FONTS[me().font]?.label || ''}</span>${ICON.right}</button></li>
         <li><button data-act="pickTheme">테마 변경<span class="val">${THEMES[me().theme] || ''}</span>${ICON.right}</button></li>
         <li><button data-act="toColors">컬러 설정${ICON.right}</button></li>
@@ -1068,7 +1114,7 @@ const NOTIF_KINDS = [
   ['sticker', '스티커', '상대가 내 캘린더에 스티커를 붙이면'],
 ];
 const notifPrefs = () => ({ ...Object.fromEntries(NOTIF_KINDS.map(([k]) => [k, true])), ...(me().notifPrefs || {}) });
-const notifKind = (n) => (n.alert ? 'sos' : n.type === 'note' || n.type === 'bucket' ? 'memo' : n.type === 'access' || n.type === 'color' ? 'event' : n.type === 'deadline' ? 'event' : n.type);
+const notifKind = (n) => (n.alert ? 'sos' : n.type === 'note' || n.type === 'bucket' || n.type === 'rules' ? 'memo' : n.type === 'date' ? 'event' : n.type === 'access' || n.type === 'color' ? 'event' : n.type === 'deadline' ? 'event' : n.type);
 const wantNotif = (n) => notifPrefs()[notifKind(n)] !== false;
 SCREENS.notifs = () => {
   const pr = notifPrefs();
@@ -2134,8 +2180,21 @@ const actions = {
   nextMonth: () => shiftMonth(1),
   pickMonth: () => monthPicker(S.month.y),
   togglePartner: () => { S.viewPartner = !S.viewPartner; S.placing = null; render(); },
+  home: () => { // ◇ 무조건 기본 캘린더로
+    closeSheet(); const n = new Date();
+    Object.assign(S, { viewPartner: false, photoMode: false, dateMode: false, dateFilter: false, placing: null, rangeStart: null, rangeEnd: null, month: { y: n.getFullYear(), m: n.getMonth() } });
+    if (S.screen !== 'month') go('month'); else render(true);
+  },
+  dateFilter: () => { if (S.dateMode) { actions.dateDone(); return; } S.dateFilter = !S.dateFilter; render(false, true); if (S.dateFilter && !db.dateMarks.length) toast('클립을 꾹 누르면 데이트 캘린더를 고칠 수 있어요'); },
+  dateDone: () => {
+    S.dateMode = false; S.dateFilter = true;
+    if (S.dateEdited) { S.dateEdited = false; const no = db.dateMarks.filter((x) => x.kind === 'no').length, mu = db.dateMarks.filter((x) => x.kind === 'must').length; notify('date', `${me().name}님이 데이트 캘린더를 고쳤어요: 못 보는 날 ${no}일 · 꼭 보는 날 ${mu}일`); save(); }
+    render(false, true);
+  },
+  toRules: () => go('rules'),
   day: (el, e) => {
     const s = el.dataset.date;
+    if (S.dateMode) { if (!el.classList.contains('out')) cycleDateMark(s); return; } // 데이트 캘린더: 표시만 고침
     if (S.placing) { // 칸 안에서 누른 자리 그대로
       const r = el.getBoundingClientRect(); const cl = (v) => Math.min(0.86, Math.max(0.14, v));
       placeSticker(s, { x: cl((e.clientX - r.left) / r.width), y: cl((e.clientY - r.top) / r.height) }); return;
@@ -2371,6 +2430,11 @@ function rangeChoice(s) {
 /* ================= 꾹 누르기 ================= */
 const LONG = {
   mood: () => moodPicker(),
+  dateCal: () => { // 클립 꾹 → 데이트 캘린더 (표시만 고칠 수 있음)
+    Object.assign(S, { dateMode: true, dateFilter: true, photoMode: false, placing: null, rangeStart: null, rangeEnd: null });
+    if (S.screen !== 'month') go('month'); else render(false, true);
+    toast('칸을 누를 때마다 못 봐요 → 꼭 봐요 → 지우기');
+  },
   mealCmt: (el) => { if (!db.gallery.some((g) => g.id === el.dataset.id)) return; S.photoId = el.dataset.id; photoComments(); },
   evMemoDel: (el) => { // 일정 메모 꾹 → 내가 쓴 것만 지우기
     const e = db.events.find((x) => x.id === el.dataset.ev); if (!e) return; const nid = el.dataset.note;
@@ -2380,6 +2444,7 @@ const LONG = {
   },
   dayPhoto: (el) => dayPhotoMenu(el.dataset.id, el.dataset.date),
   range: (el) => {
+    if (S.dateMode) return;
     if (S.photoMode) { dayNoteSheet(el.dataset.date); return; } // 사진 캘린더: 꾹 → 짧은 말
     if (S.viewPartner) { toast(`${you().name}의 캘린더는 볼 수만 있어요`); return; }
     const d = el.dataset.date;
