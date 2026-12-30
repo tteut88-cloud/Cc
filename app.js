@@ -563,7 +563,7 @@ SCREENS.weekly = () => {
   return `
   <section class="screen wk-screen">
     ${topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
-    <div class="wk-grid wk-head"><span></span>${head}</div>
+    <div class="wk-grid wk-head"><span class="wk-cat" aria-hidden="true"></span>${head}</div>
     <div class="wk-grid wk-adrow"><span></span>${ad}</div>
     <div class="scroll" id="wk-scroll"><div class="timeline">${hours}<div class="ev-layer wk">${blocks}${nowLine}</div></div></div>
   </section>`;
