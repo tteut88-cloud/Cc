@@ -39,6 +39,8 @@ const ICON = {
   paw: I('<path d="M12 11.8c-3.4 0-6.1 3.1-6.1 5.6 0 1.8 1.4 2.8 3 2.8 1.3 0 2-.7 3.1-.7s1.8.7 3.1.7c1.6 0 3-1 3-2.8 0-2.5-2.7-5.6-6.1-5.6z"/><ellipse cx="8.9" cy="5.9" rx="2" ry="2.5"/><ellipse cx="15.1" cy="5.9" rx="2" ry="2.5"/><ellipse cx="4.6" cy="10.4" rx="1.8" ry="2.3" transform="rotate(-20 4.6 10.4)"/><ellipse cx="19.4" cy="10.4" rx="1.8" ry="2.3" transform="rotate(20 19.4 10.4)"/>'),
   nbMemo: I('<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path class="in" d="M14 4v3.5a2.5 2.5 0 0 0 2.5 2.5H20"/>'),
   nbCal: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="M4 9.5h16"/>'),
+  nbTable: I('<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>'),
+  repeat: I('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   nbCat: I('<path class="f" d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>'),
   nbPhoto: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="m4.5 17 5-5 3.5 3.5 2-2 4.5 4.5"/>'),
   nbSet: I('<circle cx="12" cy="12.25" r="8.2"/>'),
@@ -156,7 +158,7 @@ function emptyDb() {
       b: { name: '상대', colors: { ...DEFAULT_COLORS, shared: '#ff8fb1' }, font: 'wanted', theme: 'light', fs: 1, allowAccess: false },
     },
     events: [], deadlines: [], memos: [], todos: [], moods: {}, moodLog: [], photos: { a: {}, b: {} }, notifs: [],
-    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [], dateEvents: [], pins: [],
+    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [], dateEvents: [], pins: [], routines: [], routineLog: [],
   };
 }
 function ensureShape(d) {
@@ -589,6 +591,147 @@ after.weekly = (fresh) => {
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.weekNext : actions.weekPrev)(); }
   });
 };
+/* ---------- 아래 바 (달력 · 타임 테이블 공용) ---------- */
+function bottomBar() {
+  const unread = unreadMemos();
+  return `<nav class="bottombar">
+      <button class="${S.screen === 'memo' ? 'on' : ''}" data-act="toMemo" data-lp="square" aria-label="메모">${ICON.nbMemo}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
+      <button data-act="toTimetable" data-lp="routine" aria-label="타임 테이블">${ICON.nbTable}</button>
+      <button class="${S.viewPartner ? 'on' : ''}" data-act="togglePartner" data-lp="toList" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.nbCat}</button>
+      <button class="${S.screen === 'gallery' ? 'on' : ''}" data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.nbPhoto}</button>
+      <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.nbSet}</button>
+    </nav>`;
+}
+
+/* ---------- 타임 테이블 (두 번째 버튼): 하루 24시간 × 10분 칸 + 고정 루틴 ---------- */
+const RT_COLOR = '#3fb68b';
+const rtColor = (who = ME) => db.users[who].routineColor || RT_COLOR;
+const rtDaysLabel = (d) => d.length === 7 ? '매일' : d.join() === '1,2,3,4,5' ? '평일' : d.join() === '0,6' ? '주말' : d.map((i) => WD[i]).join(' ');
+const rtOn = (r, d) => d >= r.since && r.days.includes(parse(d).getDay()) && !(r.until && d > r.until);
+const rtLog = (r, d) => db.routineLog.find((x) => x.rid === r.id && x.date === d);
+const ttOwner = () => (S.viewPartner ? YOU : ME);
+const hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const hmLabel = (t) => { const m = toMin(t); const h = Math.floor(m / 60) % 24; return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad(m % 60)}`; };
+/* 한 블록을 시간 줄마다 나눔: 줄 번호(1~24, 0시는 24), 시작 칸, 끝 칸(10분 = 1칸) */
+function ttSegs(a, b) {
+  const out = []; let cur = a;
+  while (cur < b) { const h = Math.floor(cur / 60); const seg = Math.min(b, (h + 1) * 60); out.push({ row: h % 24 === 0 ? 24 : h % 24, x0: (cur % 60) / 10, x1: (seg - h * 60) / 10 }); cur = seg; }
+  return out;
+}
+const TT_ROW = 26;
+SCREENS.timetable = () => {
+  const d = S.ttDate || todayStr(); const who = ttOwner();
+  const evs = visibleEvents().filter((e) => isTimed(e) && covers(e, d));
+  const rts = db.routines.filter((r) => r.owner === who && rtOn(r, d));
+  const doneN = rts.filter((r) => (rtLog(r, d) || {}).status === 'done').length;
+  let rows = '';
+  for (let h = 1; h <= 24; h++) rows += `<div class="tt-r ${h > 12 ? 'pm' : ''}"><b>${pad(h)}</b>${[0, 1, 2, 3, 4, 5].map((c) => `<i data-act="ttCell" data-m="${(h % 24) * 60 + c * 10}"></i>`).join('')}</div>`;
+  // 일정과 루틴을 한데 모아, 시간이 겹치면 한 줄을 위아래로 나눠 씀
+  const items = [
+    ...evs.map((e) => { const a = e.start < d ? 0 : toMin(e.startTime); return { a, b: e.end > d ? 1440 : Math.max(toMin(e.endTime || e.startTime), a + 10), cls: 'tev', style: `--c:${colorOf(e)}`, label: esc(e.title), act: 'openEvent', id: e.id }; }),
+    ...rts.map((r) => { const st = (rtLog(r, d) || {}).status;
+      return { a: toMin(r.start), b: toMin(r.end), cls: `rt ${st || ''}`, style: `--c:${rtColor(who)}`, label: `${st === 'done' ? ICON.check : st === 'skip' ? '' : ICON.repeat}${esc(r.title)}`, act: 'ttRoutine', id: r.id }; }),
+  ].sort((x, y) => x.a - y.a || y.b - x.b);
+  const lanes = []; let grp = [], gEnd = -1;
+  const flush = () => { const n = Math.max(1, ...grp.map((g) => g.col + 1)); grp.forEach((g) => { g.n = n; }); grp = []; lanes.length = 0; };
+  items.forEach((it) => { if (it.a >= gEnd && grp.length) flush(); let c = lanes.findIndex((e) => e <= it.a); if (c === -1) { c = lanes.length; lanes.push(0); } lanes[c] = it.b; it.col = c; grp.push(it); gEnd = Math.max(gEnd, it.b); });
+  if (grp.length) flush();
+  const blocks = items.map((it) => ttSegs(it.a, it.b).map((sg, k) => `<button class="tt-b ${it.cls}${it.n > 1 ? ' split' : ''}" data-act="${it.act}" data-id="${it.id}" style="--row:${sg.row};--x0:${sg.x0};--x1:${sg.x1};--col:${it.col};--n:${it.n};${it.style}">${k === 0 ? it.label : ''}</button>`).join('')).join('');
+  let now = '';
+  if (d === todayStr()) { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); const s = ttSegs(m, m + 1)[0]; now = `<div class="tt-now" style="--row:${s.row};--x:${(m % 60) / 10}"></div>`; }
+  return `
+  <section class="screen tt-screen">
+    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`, rts.length ? `<span class="tt-sum">루틴 ${doneN}/${rts.length}</span>` : '')}
+    <div class="tt-grid" id="tt-grid">
+      <div class="tt-r head"><b></b>${[10, 20, 30, 40, 50, 60].map((x) => `<i>${x}</i>`).join('')}</div>
+      ${rows}
+      <div class="tt-lay">${blocks}${now}</div>
+    </div>
+    ${bottomBar()}
+  </section>`;
+};
+after.timetable = () => {
+  const g = $('#tt-grid'); let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
+  g.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  g.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.ttNext : actions.ttPrev)(); }
+  });
+};
+/* 루틴 누르기 → 수행했어요 / 건너뛰기 */
+function routineSheet(r, d) {
+  const lg = rtLog(r, d); const mine = r.owner === ME;
+  openSheet(`<div class="sheet-head"><span></span><h3>${esc(r.title)}</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+    <p class="rt-sub">${rtDaysLabel(r.days)} · ${hmLabel(r.start)} – ${hmLabel(r.end)} · 고정 루틴${lg ? ` · <b>${lg.status === 'done' ? '수행함' : '건너뜀'}</b>` : ''}</p>
+    ${mine ? `${lg && lg.status === 'done' ? '<button class="btn block ghost" data-act="rtUndo">수행 취소</button>' : `<button class="btn block rt-do" style="background:${rtColor()}" data-act="rtDone">수행했어요</button>`}
+    <div class="rt-row">${lg && lg.status === 'skip' ? '<button class="btn ghost" data-act="rtUndo">건너뛰기 취소</button>' : '<button class="btn ghost" data-act="rtSkip">오늘은 건너뛰기</button>'}<button class="btn ghost" data-act="rtEdit">루틴 고치기</button></div>`
+    : `<p class="rt-sub">${esc(you().name)}의 루틴이에요</p>`}`);
+  const set = (status) => { db.routineLog = db.routineLog.filter((x) => !(x.rid === r.id && x.date === d)); if (status) db.routineLog.push({ id: uid(), rid: r.id, owner: ME, date: d, status, at: Date.now() }); save(); closeSheet(); render(false, true); };
+  actions.rtDone = () => set('done'); actions.rtSkip = () => set('skip'); actions.rtUndo = () => set(null);
+  actions.rtEdit = () => routineEditSheet(r);
+}
+/* 루틴 만들기 · 고치기 */
+function routineEditSheet(r, start) {
+  const isNew = !r; const cur = r || { title: '', start: hm(start || 420), end: hm(Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
+  let days = [...cur.days];
+  openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>${isNew ? '고정 루틴 추가' : '루틴 고치기'}</h3><button class="icon-btn" data-act="rtSave">${ICON.check}</button></div>
+    <div class="field"><label>이름</label><input id="rt-title" maxlength="20" value="${esc(cur.title)}" placeholder="예: 기상 스트레칭" enterkeyhint="done" /></div>
+    <div class="field two"><div><label>시작</label><input id="rt-start" type="time" step="300" value="${cur.start}" /></div><div><label>끝</label><input id="rt-end" type="time" step="300" value="${cur.end === '24:00' ? '23:59' : cur.end}" /></div></div>
+    <div class="field"><label>반복</label><div class="rt-days">${WD.map((w, i) => `<button type="button" class="${days.includes(i) ? 'on' : ''}" data-act="rtDay" data-i="${i}">${w}</button>`).join('')}</div></div>
+    ${isNew ? '<p class="rt-sub">오늘부터 반복 요일마다 같은 자리에 떠요</p>' : '<button class="btn block danger" data-act="rtDel">이 루틴 지우기</button>'}`,
+  { bind: (sh) => { if (isNew) setTimeout(() => { const i = $('#rt-title', sh); if (i) i.focus(); }, 250); } });
+  actions.rtDay = (el) => { const i = +el.dataset.i; days = days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort(); el.classList.toggle('on', days.includes(i)); };
+  actions.rtSave = () => {
+    const title = $('#rt-title', root).value.trim(); let s = $('#rt-start', root).value, e = $('#rt-end', root).value;
+    if (!title) { toast('이름을 적어주세요'); return; }
+    if (!days.length) { toast('반복 요일을 골라주세요'); return; }
+    if (e === '23:59') e = '24:00';
+    if (toMin(e) <= toMin(s)) { toast('끝나는 시간이 시작보다 늦어야 해요'); return; }
+    if (isNew) db.routines.push({ id: uid(), owner: ME, title, start: s, end: e, days, since: S.ttDate && S.ttDate > todayStr() ? S.ttDate : todayStr(), at: Date.now() });
+    else Object.assign(r, { title, start: s, end: e, days, editedAt: Date.now() });
+    save(); closeSheet(); render(false, true); toast(isNew ? '고정 루틴을 만들었어요' : '루틴을 고쳤어요');
+  };
+  actions.rtDel = () => confirmSheet('이 루틴을 지울까요?', '지금까지의 수행 기록도 함께 지워져요', '지우기', () => {
+    db.routines = db.routines.filter((x) => x !== r); db.routineLog = db.routineLog.filter((x) => x.rid !== r.id); save(); render(false, true);
+  }, true);
+}
+
+/* ---------- ROUTINE (두 번째 버튼 꾹): 루틴을 고정한 날부터 오늘까지 수행률 ---------- */
+function rtStats(r) {
+  const t = todayStr(); let total = 0, done = 0, skip = 0; const last = [];
+  for (let d = r.since; d <= t; d = addDays(d, 1)) {
+    if (!rtOn(r, d)) continue;
+    const st = (rtLog(r, d) || {}).status;
+    if (d === t && !st && toMin(r.end) > new Date().getHours() * 60 + new Date().getMinutes()) continue; // 오늘 아직 시간이 안 지난 건 빼기
+    if (st === 'skip') { skip++; last.push('skip'); continue; }
+    total++; if (st === 'done') done++; last.push(st === 'done' ? 'done' : 'miss');
+  }
+  return { total, done, skip, pct: total ? Math.round(done / total * 100) : null, last: last.slice(-14) };
+}
+SCREENS.routine = () => {
+  const rs = db.routines.filter((r) => r.owner === ME).sort((a, b) => toMin(a.start) - toMin(b.start));
+  const st = rs.map((r) => ({ r, s: rtStats(r) }));
+  const T = st.reduce((a, x) => a + x.s.total, 0), D = st.reduce((a, x) => a + x.s.done, 0);
+  const c = rtColor();
+  const rows = st.map(({ r, s }) => `<button class="rt-item" data-act="rtOpenEdit" data-id="${r.id}">
+      <div class="rt-top"><b>${esc(r.title)}</b><span class="rt-pct">${s.pct == null ? '–' : s.pct + '%'}</span></div>
+      <div class="rt-meta">${hm(toMin(r.start))} – ${hm(toMin(r.end))} · ${rtDaysLabel(r.days)} · ${parse(r.since).getMonth() + 1}월 ${parse(r.since).getDate()}일부터 · ${s.done}/${s.total}번${s.skip ? ` · 건너뜀 ${s.skip}` : ''}</div>
+      <div class="rt-bar"><i style="width:${s.pct || 0}%;background:${c}"></i></div>
+      <div class="rt-dots">${s.last.map((x) => `<i class="${x}" style="${x === 'done' ? `background:${c}` : ''}"></i>`).join('')}</div>
+    </button>`).join('');
+  return `
+  <section class="screen">
+    ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`)}
+    <div class="scroll rt-screen">
+      ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div><em>${D} / ${T}번 수행</em></div>
+      <div class="rt-chart">${st.map(({ r, s }) => `<div class="rt-col"><div class="rt-colbar"><i style="height:${s.pct || 0}%;background:${c}"></i></div><span>${esc(r.title)}</span></div>`).join('')}</div>
+      <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
+      <div class="menu-title">수행한 루틴 색</div>
+      <div class="rt-colors">${[RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111'].map((x) => `<button class="${x === c ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div>
+      <p class="note">건너뛴 날은 수행률에서 빼요. 오늘 아직 시간이 안 된 루틴도 빼고 계산해요.</p>
+    </div>
+  </section>`;
+};
 /* 한 줄 입력칸: 엔터·완료(한글 조합 중이어도) → 등록, 키보드를 닫으면 적은 내용 저장 */
 function oneLineInput(i, close) {
   const f = i.form; let sent = false;
@@ -792,13 +935,7 @@ SCREENS.month = () => {
     ${S.placing ? `<div class="place-hint">${STICKERS[S.placing].svg}<span>붙이고 싶은 자리를 눌러주세요</span><button data-act="cancelPlace">취소</button></div>` : ''}
     <div class="weekdays">${WD.map((d, i) => `<span class="${i === 0 ? 'sun' : ''}">${d}</span>`).join('')}</div>
     <div class="grid" id="grid">${html}</div>
-    <nav class="bottombar">
-      <button class="${S.screen === 'memo' ? 'on' : ''}" data-act="toMemo" data-lp="square" aria-label="메모">${ICON.nbMemo}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
-      <button data-act="home" data-lp="plus" aria-label="홈">${ICON.nbCal}</button>
-      <button class="${S.viewPartner ? 'on' : ''}" data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.nbCat}</button>
-      <button class="${S.screen === 'gallery' ? 'on' : ''}" data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.nbPhoto}</button>
-      <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.nbSet}</button>
-    </nav>
+    ${bottomBar()}
   </section>`;
 };
 /* 칸에 다 안 들어가는 일정 이름은 '보이는 온전한 글자'까지만 */
@@ -2155,6 +2292,15 @@ const actions = {
   toSearch: () => go('search'),
   toMemo: () => { closeSheet(); go('memo'); },
   toGallery: () => go('gallery'),
+  toTimetable: () => { closeSheet(); go('timetable', { ttDate: todayStr() }); },
+  ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); render(false, true); },
+  ttNext: () => { S.ttDate = addDays(S.ttDate || todayStr(), 1); render(false, true); },
+  ttToday: () => { S.ttDate = todayStr(); render(false, true); },
+  ttCell: (el) => { if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; } routineEditSheet(null, +el.dataset.m); },
+  ttRoutine: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineSheet(r, S.ttDate || todayStr()); },
+  rtAdd: () => routineEditSheet(null),
+  rtOpenEdit: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineEditSheet(r); },
+  rtColor: (el) => { me().routineColor = el.dataset.c; save(); render(false, true); },
   toSettings: () => go('settings'),
   toColors: () => go('colors'),
   toSync: () => go('sync'),
@@ -2595,6 +2741,8 @@ const LONG = {
       <div class="actions"><button class="btn ghost" data-act="close">취소</button><button class="btn" data-act="galNameSave">바꾸기</button></div>`, { center: true });
     actions.galNameSave = () => { db.settings = { ...(db.settings || {}), galleryName: $('#gal-name', root).value.trim() || '갤러리' }; save(); closeSheet(); render(); };
   },
+  routine: () => go('routine'), // 타임 테이블 버튼 꾹 → ROUTINE
+  toList: () => go('list'), // 가운데 고양이 꾹 → LIST
   square: () => { S.weekStart = weekOf(todayStr()); S.quickAdd = false; go('weekly'); }, // □ 꾹 → WEEKLY
   todoEdit: (el) => { const e = db.events.find((x) => x.id === el.dataset.id); if (e) todoSheet(e); },
   goal: (el) => { const g = db.goals.find((x) => x.id === el.dataset.id); if (!g) return;

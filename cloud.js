@@ -22,7 +22,7 @@ const LS = 'nneow.cloud';
 /* 앱을 꺼도 휴대폰에 알림이 오게 하는 웹 푸시 키
    Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서 → '키 쌍 생성' 후 나온 키를 넣어 주세요 */
 const VAPID_KEY = '';
-const ARRAYS = ['events', 'deadlines', 'memos', 'todos', 'notifs', 'moodLog', 'gallery', 'stickers', 'pokes', 'goals', 'dayNotes', 'buckets', 'dateMarks', 'dateEvents', 'pins'];
+const ARRAYS = ['events', 'deadlines', 'memos', 'todos', 'notifs', 'moodLog', 'gallery', 'stickers', 'pokes', 'goals', 'dayNotes', 'buckets', 'dateMarks', 'dateEvents', 'pins', 'routines', 'routineLog'];
 
 const available = typeof firebase !== 'undefined';
 let auth = null, fs = null, hooks = null;
