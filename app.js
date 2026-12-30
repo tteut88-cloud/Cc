@@ -513,7 +513,7 @@ SCREENS.list = () => {
 
 /* ---------- WEEKLY (□ 꾹): 이번 주 목표 + 이번 주에 해야 했던 일정 ---------- */
 const weekOf = (s) => addDays(s, -parse(s).getDay()); // 그 주 일요일
-SCREENS.weekly = () => {
+SCREENS.goals = () => { // 예전 WEEKLY(이번 주 목표) — 지금은 안 씀
   const ws = S.weekStart || weekOf(todayStr()); const we = addDays(ws, 6);
   const goals = db.goals.filter((g) => g.owner === ME && g.week === ws).sort((a, b) => a.createdAt - b.createdAt);
   const done = goals.filter((g) => isDone(g, ME)).length; const total = goals.length;
@@ -540,6 +540,49 @@ SCREENS.weekly = () => {
     </div>
   </section>`;
 };
+/* ---------- WEEKLY (□ 꾹): 이번 주 시간표 ---------- */
+const WK_ROW = 44;
+SCREENS.weekly = () => {
+  const ws = S.weekStart || weekOf(todayStr()); const t = todayStr();
+  const days = [...Array(7)].map((_, i) => addDays(ws, i));
+  const d0 = parse(ws), d1 = parse(days[6]);
+  const title = `${d0.getMonth() + 1}월 ${d0.getDate()}일 – ${d1.getMonth() + 1}월 ${d1.getDate()}일`;
+  const evs = visibleEvents();
+  const head = days.map((d, i) => `<span class="wk-wd ${i === 0 ? 'sun' : ''} ${d === t ? 'today' : ''}"><b>${WD[i]}</b></span>`).join('');
+  const ad = days.map((d) => `<div class="wk-ad" data-act="wkDay" data-date="${d}">${starFirst(evs.filter((e) => !isTimed(e) && covers(e, d)), d)
+    .map((e) => `<button class="chip evc" style="--c:${colorOf(e)}" data-act="openEvent" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>`).join('');
+  let hours = '';
+  for (let h = 0; h < 24; h++) hours += `<div class="hour wk"><div class="lbl">${hourLabel(h)}</div>${days.map((d) => `<div class="slot" data-act="wkSlot" data-date="${d}" data-hour="${h}"></div>`).join('')}</div>`;
+  const blocks = days.map((d, i) => layoutTimed(evs.filter((e) => isTimed(e) && covers(e, d)), 60, true).map((g) => {
+    const sub = g.e.owner !== ME ? esc(db.users[g.e.owner].name) : g.e.shared ? '함께' : '';
+    return `<button class="ev wk-ev" data-act="openEvent" data-id="${g.e.id}" style="--c:${colorOf(g.e)};top:${g.s / 60 * WK_ROW + 2}px;height:${(g.f - g.s) / 60 * WK_ROW - 4}px;left:calc(${i} * 100% / 7 + ${g.col} * 100% / 7 / ${g.n} + 2px);width:calc(100% / 7 / ${g.n} - 4px)">
+      <span class="ev-t">${esc(g.e.title)}</span>${sub && (g.f - g.s) >= 90 ? `<small>${sub}</small>` : ''}</button>`;
+  }).join('')).join('');
+  const ti = days.indexOf(t); const now = new Date();
+  const nowLine = ti >= 0 ? `<div class="wk-now" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * WK_ROW}px;left:calc(${ti} * 100% / 7)"></div>` : '';
+  return `
+  <section class="screen wk-screen">
+    ${topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
+    <div class="wk-grid wk-head"><span></span>${head}</div>
+    <div class="wk-grid wk-adrow"><span></span>${ad}</div>
+    <div class="scroll" id="wk-scroll"><div class="timeline">${hours}<div class="ev-layer wk">${blocks}${nowLine}</div></div></div>
+  </section>`;
+};
+after.weekly = (fresh) => {
+  fitBars(app, '.wk-ad .chip');
+  const sc = $('#wk-scroll');
+  if (fresh) { // 이번 주 가장 이른 일정이 보이게 (없으면 오전 8시)
+    const ws = S.weekStart || weekOf(todayStr()); const ds = [...Array(7)].map((_, i) => addDays(ws, i));
+    const ts = visibleEvents().filter((e) => isTimed(e) && ds.some((d) => covers(e, d))).map((e) => toMin(e.startTime) / 60);
+    sc.scrollTop = Math.max(0, (Math.min(ts.length ? Math.min(...ts) : 8, 8) - 0.4) * WK_ROW);
+  }
+  let x0 = 0, y0 = 0; // 좌우로 밀면 지난주 / 다음 주
+  sc.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  sc.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.weekNext : actions.weekPrev)(); }
+  });
+};
 /* 한 줄 입력칸: 엔터·완료(한글 조합 중이어도) → 등록, 키보드를 닫으면 적은 내용 저장 */
 function oneLineInput(i, close) {
   const f = i.form; let sent = false;
@@ -548,7 +591,7 @@ function oneLineInput(i, close) {
   i.addEventListener('blur', () => setTimeout(() => { if (f.contains(document.activeElement)) return; send(true); }, 180));
   i.focus();
 }
-after.weekly = () => {
+after.goals = () => {
   const sc = $('#list-scroll'); let sy = 0;
   sc.addEventListener('pointerdown', (e) => { sy = e.clientY; });
   sc.addEventListener('pointerup', (e) => {
@@ -2195,6 +2238,9 @@ const actions = {
   quickDl: () => { S.quickDeadline = !S.quickDeadline; const b = $('.quick-dl'); if (b) b.classList.toggle('on', S.quickDeadline); },
   toggleGoal: (el) => { const g = db.goals.find((x) => x.id === el.dataset.id); if (!g) return; g.doneBy = { ...(g.doneBy || {}), [ME]: !isDone(g, ME) }; save(); render(false, true); },
   weekPrev: () => { S.weekStart = addDays(S.weekStart || weekOf(todayStr()), -7); S.quickAdd = false; render(); },
+  weekNow: () => { S.weekStart = weekOf(todayStr()); render(); },
+  wkSlot: (el) => { S.sel = el.dataset.date; actions.slot(el); },
+  wkDay: (el, e) => { if (e.target.closest('.chip')) return; go('day', { sel: el.dataset.date }); },
   weekNext: () => { S.weekStart = addDays(S.weekStart || weekOf(todayStr()), 7); S.quickAdd = false; render(); },
   toggleDone: (el) => {
     const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return;

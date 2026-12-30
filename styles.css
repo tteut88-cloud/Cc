@@ -1175,3 +1175,28 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ev-layer .ev.swiping { transition: box-shadow .15s; touch-action: pan-y; }
 .ev-layer .ev { touch-action: pan-y; }
 .ev-layer .ev.arm { box-shadow: -6px 0 0 -2px #f5b400; }
+
+/* ===== v46: WEEKLY = 이번 주 시간표 ===== */
+.wk-screen { display: flex; flex-direction: column; }
+.wk-title { display: inline-flex; align-items: center; gap: 4px; }
+.wk-title button { display: inline-flex; padding: 4px; color: var(--muted); }
+.wk-title button .ico { width: 18px; height: 18px; }
+.wk-grid { display: grid; grid-template-columns: 56px repeat(7, 1fr); flex-shrink: 0; }
+.wk-head { padding: 10px 0 6px; text-align: center; font-size: .82em; font-weight: 600; }
+.wk-wd.sun { color: var(--sun); }
+.wk-wd b { font-weight: inherit; display: inline-block; min-width: 30px; padding: 3px 0; border-radius: 99px; }
+.wk-wd.today b { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); font-weight: 800; }
+.wk-adrow { border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); min-height: 34px; }
+.wk-adrow > span { border-right: 1px solid var(--line); }
+.wk-ad { display: flex; flex-direction: column; gap: 3px; padding: 4px 2px; min-width: 0; border-left: 1px solid var(--line); }
+.wk-adrow > .wk-ad:nth-child(2) { border-left: 0; }
+.wk-ad .chip { font-size: .62em; padding: 3px 3px; text-align: center; white-space: nowrap; overflow: hidden; border-radius: 99px; }
+.hour.wk { grid-template-columns: 56px repeat(7, 1fr); height: 44px; }
+.hour.wk .lbl { font-size: .62em; padding: 4px 0 0 8px; white-space: nowrap; }
+.hour.wk .slot + .slot { border-left: 1px solid var(--line); }
+.ev-layer.wk { left: 56px; }
+.ev.wk-ev { padding: 3px 3px 3px 4px; font-size: .64em; border-left-width: 3px; border-radius: 6px; min-height: 0; }
+.ev.wk-ev .ev-t { white-space: normal; max-width: 100%; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; display: block; }
+.ev.wk-ev small { font-size: .85em; white-space: nowrap; }
+.wk-now { position: absolute; width: calc(100% / 7); height: 2px; background: var(--red); z-index: 3; pointer-events: none; }
+.wk-now::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
