@@ -473,11 +473,11 @@ SCREENS.list = () => {
       <ul class="todo-list">
         ${items.length ? items.map((e) => { const done = isDone(e, ME); return `
           <li class="todo sw ${done ? 'done' : ''} ${e.quick ? 'quick' : ''} ${pinOf(e.id) ? 'pinned' : ''}" data-pin="${e.id}" ${e.owner === ME ? `data-lp="todoEdit" data-id="${e.id}"` : ''}>
-            <span class="sw-bg">${ICON.pin}<b>${pinOf(e.id) ? '고정 풀기' : '맨 위에 고정'}</b></span>
+            <span class="sw-bg" aria-label="${pinOf(e.id) ? '고정 풀기' : '맨 위에 고정'}">${ICON.pin}</span>
             ${e.quick
               ? `<button class="tri ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료"><svg viewBox="0 0 24 24"><path d="M5 2.5v21l18-10.5z"/></svg></button>`
               : `<button class="chk ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료">${done ? ICON.check : ''}</button>`}
-            <span class="txt">${pinOf(e.id) ? `<i class="pin-mark">${ICON.pin}</i>` : ''}${esc(e.title)}</span>
+            <span class="txt">${esc(e.title)}</span>
             <span class="todo-when">${isTimed(e) ? `${timeLabel(e.startTime)}${e.endTime ? ` – ${timeLabel(e.endTime)}` : ''}` : e.start !== e.end ? `${parse(e.start).getDate()}–${parse(e.end).getDate()}일` : '하루 종일'}${e.deadline ? ' <span class="dl-tri"></span>' : ''}</span>
             ${e.owner !== ME ? `<span class="tag">${esc(you().name)}</span>` : e.shared ? '<span class="tag">함께</span>' : ''}
           </li>`; }).join('') : (S.quickAdd ? '' : '<li class="empty">오늘은 일정이 없어요<br/>빈 곳을 누르면 바로 적을 수 있어요</li>')}

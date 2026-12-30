@@ -1155,7 +1155,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .todo.sw > :not(.sw-bg) { transform: translateX(var(--dx)); transition: transform .22s ease; }
 .todo.sw.swiping > :not(.sw-bg) { transition: none; }
 .sw-bg { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; font-size: .78em; font-weight: 700; color: var(--muted); opacity: 0; transition: opacity .15s, color .15s; pointer-events: none; }
-.sw-bg svg { width: 18px; height: 18px; }
+.sw-bg svg { width: 22px; height: 22px; }
+.todo.pinned .txt { color: var(--accent); font-style: italic; }
+.todo.pinned.done .txt { color: var(--muted); }
 .todo.sw.swiping .sw-bg { opacity: .8; }
 .todo.sw.arm .sw-bg { color: var(--accent, #ff6f9c); opacity: 1; }
 .todo.sw.swiping > :not(.sw-bg) { opacity: .55; }
