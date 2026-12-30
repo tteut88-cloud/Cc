@@ -781,7 +781,7 @@ SCREENS.month = () => {
   return `
   <section class="screen">
     <header class="month-head">
-      <button class="icon-btn smile-btn ${bumpSmile ? 'bump' : ''}" data-act="smile" data-lp="mood" aria-label="표정 / 사진 보기 전환">${S.viewPartner ? catFace() : face(S.flashFace || (S.photoMode ? 'wink' : curFace))}</button>
+      <button class="icon-btn smile-btn ${bumpSmile ? 'bump' : ''}" data-act="smile" data-lp="mood" aria-label="표정 / 사진 보기 전환">${face(S.flashFace || (S.photoMode ? 'wink' : curFace))}</button>
       <div class="mh-center"><button class="icon-btn" data-act="prevMonth" aria-label="이전 달">${ICON.left}</button>
       <button class="month-title" data-act="pickMonth">${y}년 ${m + 1}월</button>
       <button class="icon-btn" data-act="nextMonth" aria-label="다음 달">${ICON.right}</button></div>
