@@ -1199,7 +1199,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ev.wk-ev small { font-size: .85em; white-space: nowrap; }
 .wk-now { position: absolute; width: calc(100% / 7); height: 2px; background: var(--red); z-index: 3; pointer-events: none; }
 .wk-now::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
-.wk-cat { align-self: end; justify-self: center; width: 36px; height: 26px; margin-bottom: 2px; background: var(--fg); -webkit-mask: url("assets/icons/cat-box.png") center bottom / contain no-repeat; mask: url("assets/icons/cat-box.png") center bottom / contain no-repeat; }
+.wk-cat { align-self: center; justify-self: center; width: 40px; height: 30px; margin: 0; background: var(--fg); -webkit-mask: url("assets/icons/cat-box.png") center bottom / contain no-repeat; mask: url("assets/icons/cat-box.png") center bottom / contain no-repeat; }
 /* v49: 아래 바 — 발바닥 (상대 캘린더를 보는 중이면 채워짐) */
 .paw-btn.filled .ico { fill: currentColor; }
 /* v50: 아래 바 새 아이콘 — 지금 있는 곳은 채움, 고양이는 상대 캘린더 볼 때만 채움(내 캘린더면 비어 있음) */
@@ -1236,3 +1236,4 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 /* 콕 찌르기: 손가락 대신 발바닥 */
 .poke-finger .ico { width: 28px; height: 28px; stroke-width: 1.8; }
 .poke-hand .ico { display: block; margin: 0 auto; width: 64px; height: 64px; stroke-width: 1.4; fill: currentColor; }
+.wk-catcell { display: grid; place-items: center; } .wk-catcell .wk-cat { display: block; }
