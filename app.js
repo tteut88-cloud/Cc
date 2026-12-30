@@ -655,8 +655,33 @@ after.timetable = (fresh) => {
   g.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   g.addEventListener('touchend', (e) => {
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (drag) return;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.ttNext : actions.ttPrev)(); }
   });
+  /* 빈 칸을 잠깐 누르고 있다가 끌면 그 시간만큼 칠해지고, 손을 떼면 바로 이름만 적는 창 */
+  const grid = $('#tt-grid'), lay = $('.tt-lay', grid); let timer = null, drag = null, sx = 0, sy = 0, auto = null, lastY = 0;
+  const cellAt = (x, y) => { const r = lay.getBoundingClientRect(); const col = Math.max(0, Math.min(5, Math.floor((x - r.left) / (r.width / 6)))); const row = Math.max(0, Math.min(23, Math.floor((y - r.top) / TT_ROW))); return (row + 1) * 60 + col * 10; };
+  const range = () => { let a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b) + 10; if (a >= 1440) { a -= 1440; b -= 1440; } else b = Math.min(b, 1440); return [a, b]; };
+  const paint = () => { const [a, b] = range(); lay.querySelectorAll('.tt-sel').forEach((n) => n.remove());
+    lay.insertAdjacentHTML('beforeend', ttSegs(a, b).map((sg) => `<div class="tt-sel" style="--row:${sg.row};--x0:${sg.x0};--x1:${sg.x1}"></div>`).join('') + `<div class="tt-sel-t" style="--row:${ttSegs(a, b)[0].row};--x0:${ttSegs(a, b)[0].x0}">${hm(a)} – ${hm(b)}</div>`); };
+  const stop = () => { clearTimeout(timer); timer = null; clearInterval(auto); auto = null; };
+  grid.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.tt-r:not(.head) i') || ttOwner() !== ME) return;
+    sx = e.clientX; sy = e.clientY; lastY = sy; stop();
+    timer = setTimeout(() => { timer = null; drag = { a: cellAt(sx, sy), b: cellAt(sx, sy) }; g.classList.add('dragging'); if (navigator.vibrate) navigator.vibrate(8); paint();
+      auto = setInterval(() => { if (!drag) return; const r = g.getBoundingClientRect(); const v = lastY < r.top + 50 ? -8 : lastY > r.bottom - 50 ? 8 : 0; if (v) { g.scrollTop += v; drag.b = cellAt(drag.x || sx, lastY); paint(); } }, 16); }, 220);
+  });
+  grid.addEventListener('pointermove', (e) => {
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) stop(); // 그냥 스크롤
+    if (!drag) return; lastY = e.clientY; drag.x = e.clientX; const m = cellAt(e.clientX, e.clientY); if (m !== drag.b) { drag.b = m; paint(); }
+  });
+  g.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false }); // 끄는 동안 화면이 움직이지 않게
+  const end = () => { stop(); if (!drag) return; const [a, b] = range(); drag = null; g.classList.remove('dragging');
+    swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
+    setTimeout(() => { lay.querySelectorAll('.tt-sel, .tt-sel-t').forEach((n) => n.remove()); }, 400);
+    routineEditSheet(null, a, false, b); };
+  grid.addEventListener('pointerup', end); grid.addEventListener('pointercancel', () => { stop(); if (drag) { drag = null; g.classList.remove('dragging'); lay.querySelectorAll('.tt-sel, .tt-sel-t').forEach((n) => n.remove()); } });
+  grid.addEventListener('contextmenu', (e) => e.preventDefault());
 };
 /* 루틴 누르기 → 수행했어요 / 건너뛰기 */
 function routineSheet(r, d) {
@@ -671,8 +696,8 @@ function routineSheet(r, d) {
   actions.rtEdit = () => routineEditSheet(r);
 }
 /* 루틴 만들기 · 고치기 */
-function routineEditSheet(r, start, asRoutine = true) {
-  const isNew = !r; let fixed = !isNew || asRoutine; const cur = r || { title: '', start: hm(start || 420), end: hm(Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
+function routineEditSheet(r, start, asRoutine = true, end) {
+  const isNew = !r; let fixed = !isNew || asRoutine; const cur = r || { title: '', start: hm(start || 420), end: hm(end || Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
   let days = [...cur.days];
   openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3 id="rt-h">${isNew ? (fixed ? '고정 루틴 추가' : '새 일정') : '루틴 고치기'}</h3><button class="icon-btn" data-act="rtSave">${ICON.check}</button></div>
     <div class="field"><label>이름</label><input id="rt-title" maxlength="20" value="${esc(cur.title)}" placeholder="${fixed ? '예: 기상 스트레칭' : '무엇을 하나요?'}" enterkeyhint="done" /></div>
