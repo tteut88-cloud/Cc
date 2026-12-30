@@ -1,7 +1,7 @@
 // nneow 위젯 (아이폰 Scriptable 앱용)
 // 1) App Store에서 'Scriptable' 설치 → 이 파일 내용을 새 스크립트에 붙여 넣고 이름을 nneow로 저장
 // 2) 홈 화면 길게 누르기 → ＋ → Scriptable → 작은·중간·큰 위젯 추가
-// 3) 위젯을 길게 눌러 '위젯 편집' → Script: nneow, When Interacting: Run Script,
+// 3) 위젯을 길게 눌러 '위젯 편집' → Script: nneow, When Interacting: Open URL (URL 칸은 비워 두기),
 //    Parameter: nneow 설정 › 위젯 링크에서 복사한 링크를 붙여 넣기 (위젯을 누르면 nneow가 열려요)
 // 작은 위젯 = 오늘 리스트, 중간 = 날짜 + 오늘 리스트, 큰 = 이번 달 달력 + 오늘 + 다가오는 일정
 
