@@ -549,13 +549,13 @@ after.list = () => {
       if (dead) return;
       const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
       if (!on) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { dead = true; return; } if (mx > 10 && mx > Math.abs(my)) { on = true; cancelLP(); li.classList.add('swiping'); } else return; }
-      e.preventDefault(); dx = Math.max(0, Math.min(mx, 140));
-      li.style.setProperty('--dx', dx + 'px'); li.classList.toggle('arm', dx > 70);
+      e.preventDefault(); dx = Math.max(0, Math.min(mx * .6, 52));
+      li.style.setProperty('--dx', dx + 'px'); li.classList.toggle('arm', dx > 40);
     }, { passive: false });
     li.addEventListener('touchend', () => {
       if (!on) return; swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
       li.classList.remove('swiping'); li.style.setProperty('--dx', '0px');
-      if (dx > 70) setTimeout(() => togglePin(li.dataset.pin), 160);
+      if (dx > 40) setTimeout(() => togglePin(li.dataset.pin), 160);
     });
   });
   // 빈 곳을 누르면 바로 적기
