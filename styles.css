@@ -1293,3 +1293,10 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 .rt-colors button { width: 34px; height: 34px; border-radius: 50%; }
 .rt-colors button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
 .tt-b.split { font-size: .5em; line-height: 1.1; letter-spacing: -.01em; border-radius: 4px; padding: 0 4px; } .tt-b.split .ico { width: 9px; height: 9px; } .tt-b.rt.split { border-width: 1px; }
+/* v58: 타임 테이블 블록을 칸 선에 딱 맞춤 · ROUTINE은 회색 막대 */
+.tt-b { top: calc((var(--row) - 1) * var(--rh) + var(--col) * (var(--rh) - 1px) / var(--n)); height: calc((var(--rh) - 1px) / var(--n)); left: calc(var(--x0) * 100% / 6); width: calc((var(--x1) - var(--x0)) * 100% / 6 - 1px); border-radius: 0; }
+.tt-b.split { border-radius: 0; }
+.tt-b.rt { border-width: 1px; }
+.rt-bar i { background: var(--muted); }
+.rt-item { padding: 16px 2px; }
+.rt-meta { margin-bottom: 10px; }

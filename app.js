@@ -622,13 +622,13 @@ const TT_ROW = 26;
 SCREENS.timetable = () => {
   const d = S.ttDate || todayStr(); const who = ttOwner();
   const evs = visibleEvents().filter((e) => isTimed(e) && covers(e, d));
-  const rts = db.routines.filter((r) => r.owner === who && rtOn(r, d));
+  const rts = who === ME ? db.routines.filter((r) => r.owner === ME && rtOn(r, d)) : []; // 루틴은 나만 봄
   const doneN = rts.filter((r) => (rtLog(r, d) || {}).status === 'done').length;
   let rows = '';
   for (let h = 1; h <= 24; h++) rows += `<div class="tt-r ${h > 12 ? 'pm' : ''}"><b>${pad(h)}</b>${[0, 1, 2, 3, 4, 5].map((c) => `<i data-act="ttCell" data-m="${(h % 24) * 60 + c * 10}"></i>`).join('')}</div>`;
   // 일정과 루틴을 한데 모아, 시간이 겹치면 한 줄을 위아래로 나눠 씀
   const items = [
-    ...evs.map((e) => { const a = e.start < d ? 0 : toMin(e.startTime); return { a, b: e.end > d ? 1440 : Math.max(toMin(e.endTime || e.startTime), a + 10), cls: 'tev', style: `--c:${colorOf(e)}`, label: esc(e.title), act: 'openEvent', id: e.id }; }),
+    ...evs.map((e) => { const a = e.start < d ? 0 : Math.floor(toMin(e.startTime) / 5) * 5; return { a, b: e.end > d ? 1440 : Math.max(Math.ceil(toMin(e.endTime || e.startTime) / 5) * 5, a + 10), cls: 'tev', style: `--c:${colorOf(e)}`, label: esc(e.title), act: 'openEvent', id: e.id }; }),
     ...rts.map((r) => { const st = (rtLog(r, d) || {}).status;
       return { a: toMin(r.start), b: toMin(r.end), cls: `rt ${st || ''}`, style: `--c:${rtColor(who)}`, label: `${st === 'done' ? ICON.check : st === 'skip' ? '' : ICON.repeat}${esc(r.title)}`, act: 'ttRoutine', id: r.id }; }),
   ].sort((x, y) => x.a - y.a || y.b - x.b);
@@ -698,15 +698,15 @@ function routineEditSheet(r, start) {
 
 /* ---------- ROUTINE (두 번째 버튼 꾹): 루틴을 고정한 날부터 오늘까지 수행률 ---------- */
 function rtStats(r) {
-  const t = todayStr(); let total = 0, done = 0, skip = 0; const last = [];
+  const t = todayStr(); let total = 0, done = 0, skip = 0;
   for (let d = r.since; d <= t; d = addDays(d, 1)) {
     if (!rtOn(r, d)) continue;
     const st = (rtLog(r, d) || {}).status;
     if (d === t && !st && toMin(r.end) > new Date().getHours() * 60 + new Date().getMinutes()) continue; // 오늘 아직 시간이 안 지난 건 빼기
-    if (st === 'skip') { skip++; last.push('skip'); continue; }
-    total++; if (st === 'done') done++; last.push(st === 'done' ? 'done' : 'miss');
+    if (st === 'skip') { skip++; continue; }
+    total++; if (st === 'done') done++;
   }
-  return { total, done, skip, pct: total ? Math.round(done / total * 100) : null, last: last.slice(-14) };
+  return { total, done, skip, pct: total ? Math.round(done / total * 100) : null };
 }
 SCREENS.routine = () => {
   const rs = db.routines.filter((r) => r.owner === ME).sort((a, b) => toMin(a.start) - toMin(b.start));
@@ -716,15 +716,13 @@ SCREENS.routine = () => {
   const rows = st.map(({ r, s }) => `<button class="rt-item" data-act="rtOpenEdit" data-id="${r.id}">
       <div class="rt-top"><b>${esc(r.title)}</b><span class="rt-pct">${s.pct == null ? '–' : s.pct + '%'}</span></div>
       <div class="rt-meta">${hm(toMin(r.start))} – ${hm(toMin(r.end))} · ${rtDaysLabel(r.days)} · ${parse(r.since).getMonth() + 1}월 ${parse(r.since).getDate()}일부터 · ${s.done}/${s.total}번${s.skip ? ` · 건너뜀 ${s.skip}` : ''}</div>
-      <div class="rt-bar"><i style="width:${s.pct || 0}%;background:${c}"></i></div>
-      <div class="rt-dots">${s.last.map((x) => `<i class="${x}" style="${x === 'done' ? `background:${c}` : ''}"></i>`).join('')}</div>
+      <div class="rt-bar"><i style="width:${s.pct || 0}%"></i></div>
     </button>`).join('');
   return `
   <section class="screen">
     ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`)}
     <div class="scroll rt-screen">
       ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div><em>${D} / ${T}번 수행</em></div>
-      <div class="rt-chart">${st.map(({ r, s }) => `<div class="rt-col"><div class="rt-colbar"><i style="height:${s.pct || 0}%;background:${c}"></i></div><span>${esc(r.title)}</span></div>`).join('')}</div>
       <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
       <div class="menu-title">수행한 루틴 색</div>
       <div class="rt-colors">${[RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111'].map((x) => `<button class="${x === c ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div>
