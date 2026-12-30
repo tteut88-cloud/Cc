@@ -435,8 +435,7 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .pair-hero b { font-size: 1.15em; }
 .pair-hero span { color: var(--muted); font-size: .9em; line-height: 1.5; }
 .pair-hero > .ico { width: 40px; height: 40px; color: var(--muted); }
-.pair-logo { width: 96px; height: 96px; margin-bottom: 8px; }
-:root[data-theme="dark"] .pair-logo { filter: invert(1); }
+.pair-logo { width: 96px; height: 96px; margin-bottom: 8px; border-radius: 22px; }
 .pair-code { font-size: 2.4em; font-weight: 800; letter-spacing: .18em; padding: 18px 24px; margin: 14px 0 6px; background: var(--soft); border-radius: 14px; }
 .pair-wait { animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .35; } }
@@ -1085,7 +1084,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #nbar { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -160%); width: min(92vw, 420px); z-index: 120; transition: transform .35s cubic-bezier(.2,.9,.3,1.2); pointer-events: none; }
 #nbar.show { transform: translate(-50%, 0); pointer-events: auto; }
 .nb-card { display: flex; align-items: center; gap: 16px; background: var(--surface, #fff); border: 2px solid var(--fg); border-radius: 22px; padding: 16px 18px; box-shadow: 6px 6px 0 color-mix(in srgb, var(--fg) 16%, transparent); }
-.nb-cat { width: 64px; height: 64px; flex-shrink: 0; background: var(--fg); -webkit-mask: url(assets/icons/cat.png) center / contain no-repeat; mask: url(assets/icons/cat.png) center / contain no-repeat; }
+.nb-cat { width: 64px; height: 64px; flex-shrink: 0; background: var(--fg); -webkit-mask: url(assets/icons/cat-box.png) center / contain no-repeat; mask: url(assets/icons/cat-box.png) center / contain no-repeat; }
 .nb-main { flex: 1; min-width: 0; }
 .nb-t { display: flex; align-items: center; gap: 6px; font-size: 1.08em; font-weight: 900; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
 .nb-t .face { width: 22px; height: 22px; flex-shrink: 0; }

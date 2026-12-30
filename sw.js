@@ -1,5 +1,5 @@
 // 오프라인에서도 앱 화면이 열리도록 기본 파일을 캐시합니다.
-const CACHE = 'nneow-v54';
+const CACHE = 'nneow-v55';
 const SHELL = [
   './',
   './index.html',
@@ -69,7 +69,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     if (!ios && cs.some((c) => c.visibilityState === 'visible')) return; // 앱을 보고 있으면 앱 안 카드로
     return self.registration.showNotification(title, {
-      body: d.body || '', icon: './assets/icons/cat.png', badge: './assets/icons/cat.png', tag: d.id || undefined,
+      body: d.body || '', icon: './assets/icons/icon-192.png', badge: './assets/icons/cat-box.png', tag: d.id || undefined,
       data: { id: d.id || '' }, actions: [{ action: 'ok', title: '확인' }, { action: 'no', title: '취소' }],
     });
   }));

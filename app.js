@@ -366,7 +366,7 @@ const nBody = (n) => (n.title ? n.body || '' : n.text.includes(': ') ? n.text.sl
 function systemNotify(n) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || notifOff()) return;
   if (document.visibilityState === 'visible') return; // 화면을 보고 있으면 앱 안의 알림 카드로
-  const opt = { body: nBody(n), icon: 'assets/icons/cat.png', badge: 'assets/icons/cat.png', tag: n.id, data: { id: n.id } };
+  const opt = { body: nBody(n), icon: 'assets/icons/icon-192.png', badge: 'assets/icons/cat-box.png', tag: n.id, data: { id: n.id } };
   try {
     if (navigator.serviceWorker && navigator.serviceWorker.controller) {
       navigator.serviceWorker.ready.then((r) => r.showNotification(nTitle(n), { ...opt, actions: [{ action: 'ok', title: '확인' }, { action: 'no', title: '취소' }] }));
@@ -1331,7 +1331,7 @@ SCREENS.pair = () => {
         <button class="btn block" data-act="joinPair">연결하기</button></div>
       <div class="pair-actions"><button class="btn ghost block" data-act="logout">다른 계정으로 로그인</button></div>`;
   } else {
-    body = `<div class="pair-hero"><img src="assets/icons/logo.png" alt="" class="pair-logo" /><b>상대 휴대폰과 연결하기</b>
+    body = `<div class="pair-hero"><img src="assets/icons/icon-512.png" alt="" class="pair-logo" /><b>상대 휴대폰과 연결하기</b>
       <span>로그인하고 초대 코드로 연결하면<br/>두 사람의 휴대폰이 실시간으로 공유돼요</span></div>
       ${loginHelpHTML()}
       ${IN_APP || NO_GOOGLE ? '' : '<div class="pair-actions"><button class="btn block" data-act="loginGoogle">구글로 로그인</button></div>'}
