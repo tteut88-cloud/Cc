@@ -35,3 +35,39 @@ exports.pushNotif = functions.firestore.document('couples/{cid}/docs/{docId}').o
     }
   }));
 });
+
+/* ---------- 위젯용 비밀 링크: …/widget?t=비밀값 → 오늘 리스트 · 이번 달 일정 (JSON) ----------
+ * 비밀값은 앱 설정 › 위젯 링크에서 만들고, 새로 만들면 예전 링크는 바로 막힘
+ * 루틴·메모·사진은 내보내지 않고, 일정 제목·시간·색만 내보냄
+ */
+const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+exports.widget = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Cache-Control', 'private, max-age=300');
+  const t = String(req.query.t || '');
+  if (!/^[a-f0-9]{32,64}$/.test(t)) { res.status(404).json({ error: 'not found' }); return; }
+  const tk = await admin.firestore().collection('widgetTokens').doc(t).get();
+  if (!tk.exists) { res.status(404).json({ error: 'not found' }); return; }
+  const { cid, role } = tk.data(); const other = role === 'a' ? 'b' : 'a';
+  const snap = await admin.firestore().collection('couples').doc(cid).collection('docs').get();
+  const users = {}, events = [], pins = [];
+  snap.docs.forEach((d) => {
+    const col = d.get('col') || d.id.split('__')[0]; let o; try { o = JSON.parse(d.get('json')); } catch { return; }
+    if (col === 'users') users[d.id.slice(7)] = o; else if (col === 'events') events.push(o); else if (col === 'pins') pins.push(o);
+  });
+  const today = kst(); const ym = today.slice(0, 7);
+  const me = users[role] || {}; const DEF = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def' };
+  const color = (e) => (e.shared ? (me.colors || {}).shared || DEF.shared : ((users[e.owner] || {}).colors || {})[e.type || 'schedule'] || DEF[e.type || 'schedule'] || DEF.schedule);
+  const vis = events.filter((e) => e.owner === role || (e.owner === other && e.shared));
+  const pinAt = (e, d) => { const p = pins.find((x) => x.ev === e.id && x.owner === role && x.date === d); return p ? p.at || 1 : 0; };
+  const item = (e, d) => ({ title: String(e.title || '').slice(0, 40), time: !e.allDay && e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : '', color: color(e), star: !!pinAt(e, d), done: !!(e.doneBy && e.doneBy[role]), shared: !!e.shared, partner: e.owner !== role });
+  const sortDay = (list, d) => list.sort((a, b) => (pinAt(b, d) ? 1 : 0) - (pinAt(a, d) ? 1 : 0) || pinAt(a, d) - pinAt(b, d) || (a.allDay || !a.startTime ? 0 : 1) - (b.allDay || !b.startTime ? 0 : 1) || String(a.startTime || '').localeCompare(String(b.startTime || '')));
+  const on = (e, d) => e.start <= d && e.end >= d;
+  const list = sortDay(vis.filter((e) => on(e, today)), today).map((e) => item(e, today));
+  const month = {}; const first = ym + '-01';
+  for (let d = first; d.slice(0, 7) === ym; d = addD(d, 1)) { const l = sortDay(vis.filter((e) => on(e, d)), d); if (l.length) month[d] = l.map((e) => item(e, d)); }
+  const up = []; // 내일부터 2주 안의 일정 (위젯 아래쪽 '다가오는 일정')
+  for (let d = addD(today, 1); d <= addD(today, 14) && up.length < 8; d = addD(d, 1)) sortDay(vis.filter((e) => e.start === d), d).forEach((e) => up.push({ date: d, ...item(e, d) }));
+  res.json({ v: 1, today, name: me.name || '', partner: (users[other] || {}).name || '', list, done: list.filter((x) => x.done).length, month, upcoming: up.slice(0, 8), at: Date.now() });
+});

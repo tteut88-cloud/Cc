@@ -1386,6 +1386,7 @@ SCREENS.settings = () => `
         <li><button data-act="toggleAccess">상대방 접근 허용<span class="val">${me().allowAccess ? '허용함' : '허용 안 함'}</span><span class="switch ${me().allowAccess ? 'on' : ''}"></span></button></li>
         <li><button data-act="toPair">상대 휴대폰과 연결<span class="val">${cloudLabel()}</span>${ICON.right}</button></li>
         <li><button data-act="toSync">다른 캘린더와 동기화${ICON.right}</button></li>
+        <li><button data-act="widgetSheet">위젯 링크<span class="val">홈 화면 위젯용</span>${ICON.right}</button></li>
         <li><button data-act="editNames">이름<span class="val">${esc(me().name)} · ${esc(you().name)}</span>${ICON.right}</button></li>
         <li><button data-act="toNotifs">알림 설정<span class="val">${Object.values(notifPrefs()).filter(Boolean).length}개 받는 중</span>${ICON.right}</button></li>
         <li><button data-act="askNotif">알림 허용<span class="val">${'Notification' in window ? (Notification.permission === 'granted' && !notifOff() ? '허용됨' : '허용 안 됨') : '지원 안 됨'}</span><span class="switch ${'Notification' in window && Notification.permission === 'granted' && !notifOff() ? 'on' : ''}"></span></button></li>
@@ -1397,6 +1398,24 @@ SCREENS.settings = () => `
       <p class="note">nneow · 지금 <b>${esc(me().name)}</b>(으)로 사용 중이에요. ${CLOUD ? '상대 휴대폰과 실시간으로 공유되고 있어요.' : '아직 상대 휴대폰과 연결되지 않아 이 기기 안에만 저장돼요. ‘상대 휴대폰과 연결’에서 연결해 주세요.'}</p>
     </div>
   </section>`;
+
+/* ---------- 위젯 링크: 홈 화면 위젯이 오늘 리스트 · 이번 달 일정을 읽어 가는 비밀 주소 ---------- */
+function widgetSheet(renew) {
+  const c = window.nneowCloud;
+  if (!CLOUD || !c || c.status === 'signed-out') { confirmSheet('먼저 로그인해 주세요', '상대 휴대폰과 연결(로그인)된 상태에서 위젯 링크를 만들 수 있어요', '연결하러 가기', () => go('pair')); return; }
+  openSheet(`<div class="sheet-head"><span></span><h3>위젯 링크</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+    <p class="wg-sub">홈 화면 위젯이 이 주소로 <b>오늘 리스트와 이번 달 일정</b>(제목·시간·색)을 읽어 가요. 루틴·메모·사진은 나가지 않아요.</p>
+    <div class="wg-link" id="wg-link">만드는 중…</div>
+    <button class="btn block" data-act="wgCopy">링크 복사</button>
+    <div class="rt-row"><button class="btn ghost" data-act="wgRenew">새 링크로 바꾸기</button><button class="btn ghost" data-act="wgOff">링크 끄기</button></div>
+    <p class="wg-sub small">주소를 아는 사람은 누구나 일정 제목을 볼 수 있어요. 링크가 새었으면 '새 링크로 바꾸기'를 누르면 예전 링크는 바로 막혀요.</p>`);
+  let url = '';
+  c.widgetLink(renew).then((u) => { url = u; const el = $('#wg-link', root); if (el) el.textContent = u; })
+    .catch((e) => { const el = $('#wg-link', root); if (el) el.textContent = '만들지 못했어요: ' + (e.code || e.message); });
+  actions.wgCopy = async () => { if (!url) return; try { await navigator.clipboard.writeText(url); toast('위젯 링크를 복사했어요'); } catch { toast(url); } };
+  actions.wgRenew = () => confirmSheet('새 링크로 바꿀까요?', '지금 위젯에 넣은 예전 링크는 바로 막혀요', '바꾸기', () => widgetSheet(true));
+  actions.wgOff = () => confirmSheet('위젯 링크를 끌까요?', '위젯에 일정이 더 이상 안 나와요', '끄기', async () => { await c.widgetOff(); toast('위젯 링크를 껐어요'); }, true);
+}
 
 /* ---------- 알림 설정: 어떤 걸 알림으로 받을지 ---------- */
 const NOTIF_KINDS = [
@@ -2344,6 +2363,7 @@ const actions = {
   toColors: () => go('colors'),
   toSync: () => go('sync'),
   toPair: () => go('pair'),
+  widgetSheet: () => widgetSheet(),
   toNotifs: () => go('notifs'),
   notifPref: (el) => { const k = el.dataset.k; const pr = notifPrefs(); me().notifPrefs = { ...(me().notifPrefs || {}), [k]: !pr[k] }; save(); render(false, true); },
   loginGoogle: () => { S.lastLogin = 'google'; cloudTry(() => C().signInGoogle()); },

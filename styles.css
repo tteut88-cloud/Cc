@@ -1323,3 +1323,8 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 .tt-b.tev.arm { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, var(--fg)); }
 .tt-b .star-mark { display: inline-flex; margin-right: 3px; }
 .tt-b .star-mark .ico { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+/* v65: 위젯 링크 */
+.wg-sub { color: var(--muted); font-size: .86em; font-weight: 600; line-height: 1.6; margin: -4px 2px 14px; }
+.wg-sub b { color: var(--fg); }
+.wg-sub.small { font-size: .78em; margin-top: 14px; }
+.wg-link { background: var(--soft); border-radius: var(--r-md); padding: 12px 14px; font-size: .78em; font-weight: 600; word-break: break-all; margin-bottom: 10px; font-family: ui-monospace, monospace; }

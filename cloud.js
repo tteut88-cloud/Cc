@@ -378,7 +378,29 @@ function start(h) {
   });
 }
 
+/* ---------- 위젯 링크: 비밀값을 만들어 widgetTokens에 등록 (새로 만들면 예전 것은 지움) ---------- */
+const WIDGET_BASE = `https://us-central1-${CONFIG.projectId}.cloudfunctions.net/widget?t=`;
+async function widgetLink(renew) {
+  const c = info(); const u = auth && auth.currentUser; if (!c || !u || !fs) throw new Error('먼저 로그인해 주세요');
+  const ref = fs.collection('couples').doc(c.cid).collection('widgets').doc(c.role);
+  const cur = await ref.get(); const old = cur.exists ? cur.get('token') : '';
+  if (old && !renew) return WIDGET_BASE + old;
+  const t = [...crypto.getRandomValues(new Uint8Array(20))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  await fs.collection('widgetTokens').doc(t).set({ cid: c.cid, role: c.role, uid: u.uid, at: firebase.firestore.FieldValue.serverTimestamp() });
+  await ref.set({ token: t, at: firebase.firestore.FieldValue.serverTimestamp() });
+  if (old) await fs.collection('widgetTokens').doc(old).delete().catch(() => {});
+  return WIDGET_BASE + t;
+}
+async function widgetOff() {
+  const c = info(); if (!c || !fs) return;
+  const ref = fs.collection('couples').doc(c.cid).collection('widgets').doc(c.role);
+  const cur = await ref.get(); const old = cur.exists ? cur.get('token') : '';
+  if (old) await fs.collection('widgetTokens').doc(old).delete().catch(() => {});
+  await ref.delete().catch(() => {});
+}
+
 window.nneowCloud = {
+  widgetLink, widgetOff,
   available, start, push, flush, info, signInGoogle, signInAnon, signInEmail, createCouple, joinCouple, changeCode, disconnect,
   addPassword, leaveCouple, setPush,
   get pushOn() { return !!st.push; },
