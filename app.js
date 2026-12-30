@@ -1040,7 +1040,7 @@ function memoPadHTML() {
 }
 SCREENS.memo = () => `
   <section class="screen">
-    ${topbar('메모', '<button class="poke-finger" data-act="poke" aria-label="콕 찌르기"><img src="assets/icons/poke.png" alt="" /></button>')}
+    ${topbar('메모', `<button class="poke-finger" data-act="poke" aria-label="콕 찌르기">${ICON.paw}</button>`)}
     <div class="memo-tabs three">${[['bucket', '버킷'], ['all', '메모 모음'], ['swap', '교환 메모']].map(([k, l]) => `<button data-act="memoTab" data-v="${k}" class="${(['bucket', 'swap'].includes(S.memoTab) ? S.memoTab : 'all') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${S.memoTab === 'swap' ? swapMemoHTML() : S.memoTab === 'bucket' ? bucketHTML() : memoAllHTML()}
   </section>`;
@@ -1986,7 +1986,7 @@ function stickerSheet(x) {
   actions.stkRemove = () => { db.stickers = db.stickers.filter((y) => y.id !== x.id); save(); closeSheet(); render(); };
 }
 function pokeSheet() {
-  openSheet(`<div class="poke-hand"><img src="assets/icons/poke.png" alt="" /></div><div class="confirm-text">${esc(you().name)}를 콕 찌를까요?</div>
+  openSheet(`<div class="poke-hand">${ICON.paw}</div><div class="confirm-text">${esc(you().name)}를 콕 찌를까요?</div>
     <div class="confirm-sub">${esc(you().name)}가 앱을 열자마자 이 메시지가 떠요</div>
     <div class="field"><input id="poke-text" maxlength="60" placeholder="보고 싶어!" /></div>
     <div class="actions"><button class="btn ghost" data-act="close">취소</button><button class="btn" data-act="pokeSend">콕 찌르기</button></div>`, { center: true });
@@ -2012,7 +2012,7 @@ function showPokes() {
   if (showMoodAlert()) return;
   const p = db.pokes.filter((x) => x.to === ME && !x.seenAt).sort((a, b) => a.at - b.at)[0];
   if (!p || !notifPrefs().poke) return;
-  openSheet(`<div class="poke-hand shake"><img src="assets/icons/poke.png" alt="" /></div><div class="confirm-text">${esc(db.users[p.from].name)}님이 콕 찔렀어요!</div>
+  openSheet(`<div class="poke-hand shake">${ICON.paw}</div><div class="confirm-text">${esc(db.users[p.from].name)}님이 콕 찔렀어요!</div>
     <div class="poke-msg">${esc(p.text)}</div><div class="confirm-sub">${ago(p.at)}</div>
     <div class="actions"><button class="btn block" data-act="pokeOk">확인</button></div>`, { center: true });
   actions.pokeOk = () => { p.seenAt = Date.now(); save(); closeSheet(); };
