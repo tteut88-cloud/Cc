@@ -1300,3 +1300,13 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 .rt-bar i { background: var(--muted); }
 .rt-item { padding: 16px 2px; }
 .rt-meta { margin-bottom: 10px; }
+/* v59: 타임 테이블 칸 두 배 + 스크롤 */
+.tt-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 8px; }
+.tt-scroll .tt-grid { margin: 0; flex: none; display: block; }
+.tt-scroll .tt-r { height: 52px; flex: none; }
+.tt-scroll .tt-r.head { height: 22px; position: sticky; top: 0; z-index: 3; background: var(--bg); }
+.tt-scroll .tt-lay { --rh: 52px; }
+.tt-scroll .tt-b { font-size: .74em; }
+.tt-scroll .tt-b .ico { width: 12px; height: 12px; }
+.tt-scroll .tt-b.split { font-size: .66em; }
+.tt-b, .tt-b.split { border-radius: 6px; } .tt-b.split { border-radius: 4px; }

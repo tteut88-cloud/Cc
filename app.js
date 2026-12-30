@@ -618,12 +618,11 @@ function ttSegs(a, b) {
   while (cur < b) { const h = Math.floor(cur / 60); const seg = Math.min(b, (h + 1) * 60); out.push({ row: h % 24 === 0 ? 24 : h % 24, x0: (cur % 60) / 10, x1: (seg - h * 60) / 10 }); cur = seg; }
   return out;
 }
-const TT_ROW = 26;
+const TT_ROW = 52;
 SCREENS.timetable = () => {
   const d = S.ttDate || todayStr(); const who = ttOwner();
   const evs = visibleEvents().filter((e) => isTimed(e) && covers(e, d));
   const rts = who === ME ? db.routines.filter((r) => r.owner === ME && rtOn(r, d)) : []; // 루틴은 나만 봄
-  const doneN = rts.filter((r) => (rtLog(r, d) || {}).status === 'done').length;
   let rows = '';
   for (let h = 1; h <= 24; h++) rows += `<div class="tt-r ${h > 12 ? 'pm' : ''}"><b>${pad(h)}</b>${[0, 1, 2, 3, 4, 5].map((c) => `<i data-act="ttCell" data-m="${(h % 24) * 60 + c * 10}"></i>`).join('')}</div>`;
   // 일정과 루틴을 한데 모아, 시간이 겹치면 한 줄을 위아래로 나눠 씀
@@ -641,17 +640,18 @@ SCREENS.timetable = () => {
   if (d === todayStr()) { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); const s = ttSegs(m, m + 1)[0]; now = `<div class="tt-now" style="--row:${s.row};--x:${(m % 60) / 10}"></div>`; }
   return `
   <section class="screen tt-screen">
-    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`, rts.length ? `<span class="tt-sum">루틴 ${doneN}/${rts.length}</span>` : '')}
-    <div class="tt-grid" id="tt-grid">
+    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`, '')}
+    <div class="scroll tt-scroll" id="tt-scroll"><div class="tt-grid" id="tt-grid">
       <div class="tt-r head"><b></b>${[10, 20, 30, 40, 50, 60].map((x) => `<i>${x}</i>`).join('')}</div>
       ${rows}
       <div class="tt-lay">${blocks}${now}</div>
-    </div>
+    </div></div>
     ${bottomBar()}
   </section>`;
 };
-after.timetable = () => {
-  const g = $('#tt-grid'); let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
+after.timetable = (fresh) => {
+  const g = $('#tt-scroll'); let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
+  if (fresh) { const d = S.ttDate || todayStr(); const ms = [...visibleEvents().filter((e) => isTimed(e) && covers(e, d) && e.start === d).map((e) => toMin(e.startTime)), ...db.routines.filter((r) => r.owner === ME && ttOwner() === ME && rtOn(r, d)).map((r) => toMin(r.start))]; const h = d === todayStr() ? new Date().getHours() - 1 : ms.length ? Math.floor(Math.min(...ms) / 60) : 7; g.scrollTop = Math.max(0, Math.min(h, 23) - 1) * TT_ROW; } // 그 시간 줄이 맨 위에 let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
   g.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   g.addEventListener('touchend', (e) => {
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
@@ -671,22 +671,29 @@ function routineSheet(r, d) {
   actions.rtEdit = () => routineEditSheet(r);
 }
 /* 루틴 만들기 · 고치기 */
-function routineEditSheet(r, start) {
-  const isNew = !r; const cur = r || { title: '', start: hm(start || 420), end: hm(Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
+function routineEditSheet(r, start, asRoutine = true) {
+  const isNew = !r; let fixed = !isNew || asRoutine; const cur = r || { title: '', start: hm(start || 420), end: hm(Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
   let days = [...cur.days];
-  openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>${isNew ? '고정 루틴 추가' : '루틴 고치기'}</h3><button class="icon-btn" data-act="rtSave">${ICON.check}</button></div>
-    <div class="field"><label>이름</label><input id="rt-title" maxlength="20" value="${esc(cur.title)}" placeholder="예: 기상 스트레칭" enterkeyhint="done" /></div>
+  openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3 id="rt-h">${isNew ? (fixed ? '고정 루틴 추가' : '새 일정') : '루틴 고치기'}</h3><button class="icon-btn" data-act="rtSave">${ICON.check}</button></div>
+    <div class="field"><label>이름</label><input id="rt-title" maxlength="20" value="${esc(cur.title)}" placeholder="${fixed ? '예: 기상 스트레칭' : '무엇을 하나요?'}" enterkeyhint="done" /></div>
     <div class="field two"><div><label>시작</label><input id="rt-start" type="time" step="300" value="${cur.start}" /></div><div><label>끝</label><input id="rt-end" type="time" step="300" value="${cur.end === '24:00' ? '23:59' : cur.end}" /></div></div>
-    <div class="field"><label>반복</label><div class="rt-days">${WD.map((w, i) => `<button type="button" class="${days.includes(i) ? 'on' : ''}" data-act="rtDay" data-i="${i}">${w}</button>`).join('')}</div></div>
-    ${isNew ? '<p class="rt-sub">오늘부터 반복 요일마다 같은 자리에 떠요</p>' : '<button class="btn block danger" data-act="rtDel">이 루틴 지우기</button>'}`,
+    ${isNew ? `<div class="switch-row"><span>고정 루틴 <small style="color:var(--muted);font-weight:500">(반복 요일마다 같은 자리에)</small></span><button class="switch ${fixed ? 'on' : ''}" data-act="rtFixed"></button></div>` : ''}
+    <div class="field" id="rt-dayf" style="${fixed ? '' : 'display:none'}"><label>반복</label><div class="rt-days">${WD.map((w, i) => `<button type="button" class="${days.includes(i) ? 'on' : ''}" data-act="rtDay" data-i="${i}">${w}</button>`).join('')}</div></div>
+    ${isNew ? `<p class="rt-sub" id="rt-hint" style="${fixed ? '' : 'display:none'}">오늘부터 반복 요일마다 같은 자리에 떠요</p>` : '<button class="btn block danger" data-act="rtDel">이 루틴 지우기</button>'}`,
   { bind: (sh) => { if (isNew) setTimeout(() => { const i = $('#rt-title', sh); if (i) i.focus(); }, 250); } });
+  actions.rtFixed = (el) => { fixed = !fixed; el.classList.toggle('on', fixed); $('#rt-dayf', root).style.display = fixed ? '' : 'none'; $('#rt-hint', root).style.display = fixed ? '' : 'none'; $('#rt-h', root).textContent = fixed ? '고정 루틴 추가' : '새 일정'; };
   actions.rtDay = (el) => { const i = +el.dataset.i; days = days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort(); el.classList.toggle('on', days.includes(i)); };
   actions.rtSave = () => {
     const title = $('#rt-title', root).value.trim(); let s = $('#rt-start', root).value, e = $('#rt-end', root).value;
     if (!title) { toast('이름을 적어주세요'); return; }
-    if (!days.length) { toast('반복 요일을 골라주세요'); return; }
+    if (fixed && !days.length) { toast('반복 요일을 골라주세요'); return; }
     if (e === '23:59') e = '24:00';
     if (toMin(e) <= toMin(s)) { toast('끝나는 시간이 시작보다 늦어야 해요'); return; }
+    if (isNew && !fixed) { // 그날 하루 일정으로 채우기
+      const d = S.ttDate || todayStr();
+      db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: null, title, type: 'schedule', allDay: false, start: d, end: d, startTime: s, endTime: e === '24:00' ? '23:59' : e, shared: false, deadline: false, memo: '' });
+      save(); closeSheet(); render(false, true); toast('일정을 채웠어요'); return;
+    }
     if (isNew) db.routines.push({ id: uid(), owner: ME, title, start: s, end: e, days, since: S.ttDate && S.ttDate > todayStr() ? S.ttDate : todayStr(), at: Date.now() });
     else Object.assign(r, { title, start: s, end: e, days, editedAt: Date.now() });
     save(); closeSheet(); render(false, true); toast(isNew ? '고정 루틴을 만들었어요' : '루틴을 고쳤어요');
@@ -722,7 +729,7 @@ SCREENS.routine = () => {
   <section class="screen">
     ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`)}
     <div class="scroll rt-screen">
-      ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div><em>${D} / ${T}번 수행</em></div>
+      ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div></div>
       <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
       <div class="menu-title">수행한 루틴 색</div>
       <div class="rt-colors">${[RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111'].map((x) => `<button class="${x === c ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div>
@@ -2294,7 +2301,7 @@ const actions = {
   ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); render(false, true); },
   ttNext: () => { S.ttDate = addDays(S.ttDate || todayStr(), 1); render(false, true); },
   ttToday: () => { S.ttDate = todayStr(); render(false, true); },
-  ttCell: (el) => { if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; } routineEditSheet(null, +el.dataset.m); },
+  ttCell: (el) => { if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; } routineEditSheet(null, +el.dataset.m, false); },
   ttRoutine: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineSheet(r, S.ttDate || todayStr()); },
   rtAdd: () => routineEditSheet(null),
   rtOpenEdit: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineEditSheet(r); },
