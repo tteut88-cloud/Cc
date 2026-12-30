@@ -2,10 +2,9 @@
 // 1) App Store에서 'Scriptable' 설치 → 이 파일 내용을 새 스크립트에 붙여 넣고 이름을 nneow로 저장
 // 2) 홈 화면 길게 누르기 → ＋ → Scriptable → 작은·중간·큰 위젯 추가
 // 3) 위젯을 길게 눌러 '위젯 편집' → Script: nneow, When Interacting: Run Script,
-//    Parameter: nneow 설정 › 위젯 링크에서 복사한 링크를 붙여 넣기
+//    Parameter: nneow 설정 › 위젯 링크에서 복사한 링크를 붙여 넣기 (위젯을 누르면 nneow가 열려요)
 // 작은 위젯 = 오늘 리스트, 중간 = 날짜 + 오늘 리스트, 큰 = 이번 달 달력 + 오늘 + 다가오는 일정
 
-const APP_URL = ''; // 위젯을 누르면 열 nneow 주소 (비워 두면 Scriptable이 열려요)
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const C = {
   bg: Color.dynamic(new Color('#ffffff'), new Color('#141416')),
@@ -38,6 +37,12 @@ async function getData() {
   }
 }
 
+// 위젯 링크 끝의 &app=… 이 nneow 주소 (설정 › 위젯 링크에서 복사하면 자동으로 붙어요)
+function appUrl() {
+  const link = (args.widgetParameter || '').trim() || (fm.fileExists(linkPath) ? fm.readString(linkPath).trim() : '');
+  const m = link.match(/[?&]app=([^&]+)/); if (!m) return '';
+  try { const u = decodeURIComponent(m[1]); return /^https:\/\//.test(u) ? u : ''; } catch (e) { return ''; }
+}
 const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtDay = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
 const shortTime = (t) => (t ? t.split('–')[0] : '');
@@ -150,8 +155,8 @@ const fam = config.widgetFamily || 'large';
 const w = new ListWidget();
 w.backgroundColor = C.bg; w.setPadding(14, 14, 14, 14);
 w.refreshAfterDate = new Date(Date.now() + 30 * 60e3);
-if (APP_URL) w.url = APP_URL;
 const d = await getData();
+const app = appUrl(); if (app) w.url = app; // 위젯을 누르면 nneow 열기
 if (d.error === 'nolink') message(w, 'nneow', '위젯을 길게 눌러 편집 → Parameter에 nneow 설정 › 위젯 링크를 붙여 넣어 주세요');
 else if (d.error) message(w, 'nneow', '일정을 불러오지 못했어요. 링크가 꺼졌거나 바뀌었는지 확인해 주세요');
 else if (fam === 'small') small(w, d);

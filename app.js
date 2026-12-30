@@ -1410,7 +1410,8 @@ function widgetSheet(renew) {
     <div class="rt-row"><button class="btn ghost" data-act="wgRenew">새 링크로 바꾸기</button><button class="btn ghost" data-act="wgOff">링크 끄기</button></div>
     <p class="wg-sub small">주소를 아는 사람은 누구나 일정 제목을 볼 수 있어요. 링크가 새었으면 '새 링크로 바꾸기'를 누르면 예전 링크는 바로 막혀요.</p>`);
   let url = '';
-  c.widgetLink(renew).then((u) => { url = u; const el = $('#wg-link', root); if (el) el.textContent = u; })
+  c.widgetLink(renew).then((u) => { url = u + '&app=' + encodeURIComponent(location.origin + location.pathname); // 위젯을 누르면 이 주소(nneow)가 열림
+    u = url; const el = $('#wg-link', root); if (el) el.textContent = u; })
     .catch((e) => { const el = $('#wg-link', root); if (el) el.textContent = '만들지 못했어요: ' + (e.code || e.message); });
   actions.wgCopy = async () => { if (!url) return; try { await navigator.clipboard.writeText(url); toast('위젯 링크를 복사했어요'); } catch { toast(url); } };
   actions.wgRenew = () => confirmSheet('새 링크로 바꿀까요?', '지금 위젯에 넣은 예전 링크는 바로 막혀요', '바꾸기', () => widgetSheet(true));
