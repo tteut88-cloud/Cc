@@ -1315,3 +1315,4 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 .tt-scroll.dragging { overflow: hidden; }
 .tt-sel { position: absolute; top: calc((var(--row) - 1) * var(--rh)); height: calc(var(--rh) - 1px); left: calc(var(--x0) * 100% / 6); width: calc((var(--x1) - var(--x0)) * 100% / 6 - 1px); background: color-mix(in srgb, var(--fg) 14%, transparent); border-radius: 6px; z-index: 2; pointer-events: none; }
 .tt-sel-t { position: absolute; top: calc((var(--row) - 1) * var(--rh) - 26px); left: calc(var(--x0) * 100% / 6); background: var(--fg); color: var(--bg); font-size: .72em; font-weight: 800; padding: 3px 8px; border-radius: 99px; z-index: 4; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.poke-finger .ico { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 1.2; } /* v62: 메모 옆 발바닥 채우고 작게 */
