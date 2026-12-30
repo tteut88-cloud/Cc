@@ -1,5 +1,5 @@
 // 오프라인에서도 앱 화면이 열리도록 기본 파일을 캐시합니다.
-const CACHE = 'nneow-v53';
+const CACHE = 'nneow-v54';
 const SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   './assets/vendor/firebase-firestore-compat.js',
   './assets/vendor/firebase-messaging-compat.js',
   './assets/icons/cat.png',
+  './assets/icons/cat-box.png',
   './assets/icons/link.png',
   './manifest.webmanifest',
   './assets/fonts/WantedSansVariable.woff2',
