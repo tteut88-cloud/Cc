@@ -35,7 +35,8 @@ const ICON = {
   starF: I('<path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.7l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/>'),
   hash: I('<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>'),
   star: I('<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5"/>'),
-  diamond: I('<path d="M12 3 21 12 12 21 3 12z"/>'),
+  diamond: I('<path d="M10.4 3.6Q12 2 13.6 3.6L20.4 10.4Q22 12 20.4 13.6L13.6 20.4Q12 22 10.4 20.4L3.6 13.6Q2 12 3.6 10.4Z"/>'), // 네모·동그라미와 같은 크기, 같은 정도로 둥근 모서리
+  paw: I('<path d="M12 11.8c-3.4 0-6.1 3.1-6.1 5.6 0 1.8 1.4 2.8 3 2.8 1.3 0 2-.7 3.1-.7s1.8.7 3.1.7c1.6 0 3-1 3-2.8 0-2.5-2.7-5.6-6.1-5.6z"/><ellipse cx="8.9" cy="5.9" rx="2" ry="2.5"/><ellipse cx="15.1" cy="5.9" rx="2" ry="2.5"/><ellipse cx="4.6" cy="10.4" rx="1.8" ry="2.3" transform="rotate(-20 4.6 10.4)"/><ellipse cx="19.4" cy="10.4" rx="1.8" ry="2.3" transform="rotate(20 19.4 10.4)"/>'),
   plus: I('<path d="M12 4v16M4 12h16"/>'),
   menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   circle: I('<circle cx="12" cy="12" r="8.5"/>'),
@@ -55,7 +56,7 @@ const ICON = {
   download: I('<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>'),
   upload: I('<path d="M12 16V5M7 9.5l5-5 5 5M5 19.5h14"/>'),
   google: I('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
-  bars: I('<path d="M7 5v14M12 5v14M17 5v14"/>'),
+  bars: I('<path d="M7 4v16M12 4v16M17 4v16"/>'),
   dots: I('<circle cx="7.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>'),
   grid: I('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
   list: I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
@@ -788,7 +789,7 @@ SCREENS.month = () => {
     <div class="grid" id="grid">${html}</div>
     <nav class="bottombar">
       <button data-act="toMemo" data-lp="square" aria-label="메모">${ICON.square}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
-      <button data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON[roleSym(S.viewPartner ? ME : YOU)]}</button>
+      <button class="paw-btn ${S.viewPartner ? 'filled' : ''}" data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.paw}</button>
       <button data-act="home" data-lp="plus" aria-label="홈">${ICON.diamond}</button>
       <button data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.bars}</button>
       <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.circle}</button>

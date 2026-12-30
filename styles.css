@@ -1201,3 +1201,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .wk-now { position: absolute; width: calc(100% / 7); height: 2px; background: var(--red); z-index: 3; pointer-events: none; }
 .wk-now::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
 .wk-cat { align-self: end; justify-self: center; width: 34px; height: 24px; margin-bottom: 2px; background: var(--fg); -webkit-mask: url("assets/icons/cat.png") center bottom / contain no-repeat; mask: url("assets/icons/cat.png") center bottom / contain no-repeat; }
+/* v49: 아래 바 — 발바닥 (상대 캘린더를 보는 중이면 채워짐) */
+.paw-btn.filled .ico { fill: currentColor; }
