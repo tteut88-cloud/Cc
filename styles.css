@@ -1159,8 +1159,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .todo.pinned .txt { color: var(--accent); }
 .todo.pinned.done .txt { color: var(--muted); }
 .todo.sw.swiping .sw-bg { opacity: .8; }
-.todo.sw.arm .sw-bg { color: var(--accent, #ff6f9c); opacity: 1; }
+.todo.sw.arm .sw-bg { opacity: 1; }
 .todo.sw.swiping > :not(.sw-bg) { opacity: .55; }
 .pin-mark { display: inline-flex; vertical-align: -2px; margin-right: 5px; color: var(--accent, #ff6f9c); }
 .pin-mark svg { width: 15px; height: 15px; }
 .todo.pinned:has(+ .todo:not(.pinned)) { border-bottom: 1px dashed var(--line); padding-bottom: 13px; margin-bottom: 4px; }
+
+/* ===== v45: 별표 (리스트 밀기 · 하루 화면 전체 일정 꾹 · 시간 일정 밀기) ===== */
+.star-mark { display: inline-flex; vertical-align: -2px; margin-right: 3px; color: #f5b400; }
+.star-mark svg { width: 12px; height: 12px; stroke: none; }
+.ev .star-mark svg { width: 14px; height: 14px; }
+.sw-bg svg { stroke: none; }
+.todo.sw.arm .sw-bg { color: #f5b400; }
+.ev-layer .ev { translate: var(--dx, 0px) 0; transition: translate .22s ease, box-shadow .15s; }
+.ev-layer .ev.swiping { transition: box-shadow .15s; touch-action: pan-y; }
+.ev-layer .ev { touch-action: pan-y; }
+.ev-layer .ev.arm { box-shadow: -6px 0 0 -2px #f5b400; }

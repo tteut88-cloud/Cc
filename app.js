@@ -32,7 +32,7 @@ const ICON = {
   right: I('<path d="M9 5l7 7-7 7"/>'),
   search: I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'),
   square: I('<rect x="4" y="4" width="16" height="16" rx="3.5"/>'),
-  pin: I('<path d="M9 3.5h6l-.8 6.2 3.8 3.3v1.2H6V13l3.8-3.3z"/><path d="M12 14.2V21"/>'),
+  starF: I('<path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.7l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/>'),
   hash: I('<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>'),
   star: I('<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5"/>'),
   diamond: I('<path d="M12 3 21 12 12 21 3 12z"/>'),
@@ -262,14 +262,33 @@ const memoNotifs = () => db.notifs.filter((n) => n.to === ME && MEMO_NOTIF.inclu
 const unreadMemos = () => memoNotifs().filter((n) => !n.read).length;
 /* ① LIST = 오늘 일정 (내 일정 + 상대가 공유한 일정). 완료 체크는 사람마다 따로 */
 const isDone = (e, who) => !!(e.doneBy && e.doneBy[who]);
-/* 리스트 상단 고정: 그날 내 리스트에서만 (사람마다 따로) */
+/* 별표: 그날 내 리스트·하루 화면·위젯에서 맨 위로 (사람마다 따로, 날짜마다 따로) */
 const pinOf = (id, who = ME, t = todayStr()) => db.pins.find((p) => p.ev === id && p.owner === who && p.date === t);
-function togglePin(id) {
-  const p = pinOf(id);
+function togglePin(id, t = todayStr()) {
+  const p = pinOf(id, ME, t);
   if (p) db.pins = db.pins.filter((x) => x !== p);
-  else db.pins.push({ id: uid(), ev: id, owner: ME, date: todayStr(), at: Date.now() });
-  db.pins = db.pins.filter((x) => x.date >= addDays(todayStr(), -7)); // 지난 고정은 정리
-  save(); toast(p ? '고정을 풀었어요' : '맨 위에 고정했어요'); render(false, true);
+  else db.pins.push({ id: uid(), ev: id, owner: ME, date: t, at: Date.now() });
+  db.pins = db.pins.filter((x) => x.date >= addDays(todayStr(), -7)); // 지난 별표는 정리
+  save(); toast(p ? '별표를 뺐어요' : '별표했어요'); render(false, true);
+}
+const starFirst = (list, t) => { const pa = (e) => { const p = pinOf(e.id, ME, t); return p ? p.at : 0; }; return list.slice().sort((a, b) => (pa(b) ? 1 : 0) - (pa(a) ? 1 : 0) || pa(a) - pa(b)); };
+const starMark = (id, t) => (pinOf(id, ME, t) ? `<i class="star-mark">${ICON.starF}</i>` : '');
+/* 오른쪽으로 밀어서 별표 (el 자체를 옆으로 움직임) */
+function swipeStar(el, onDone, max = 52, arm = 40) {
+  let x0 = 0, y0 = 0, dx = 0, on = false, dead = false;
+  el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; dead = false; }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (dead) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!on) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { dead = true; return; } if (mx > 10 && mx > Math.abs(my)) { on = true; cancelLP(); el.classList.add('swiping'); } else return; }
+    e.preventDefault(); dx = Math.max(0, Math.min(mx * .6, max));
+    el.style.setProperty('--dx', dx + 'px'); el.classList.toggle('arm', dx > arm);
+  }, { passive: false });
+  el.addEventListener('touchend', () => {
+    if (!on) return; swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
+    el.classList.remove('swiping'); el.style.setProperty('--dx', '0px');
+    if (dx > arm) setTimeout(onDone, 160);
+  });
 }
 function listToday(who) {
   const t = todayStr();
@@ -473,7 +492,7 @@ SCREENS.list = () => {
       <ul class="todo-list">
         ${items.length ? items.map((e) => { const done = isDone(e, ME); return `
           <li class="todo sw ${done ? 'done' : ''} ${e.quick ? 'quick' : ''} ${pinOf(e.id) ? 'pinned' : ''}" data-pin="${e.id}" ${e.owner === ME ? `data-lp="todoEdit" data-id="${e.id}"` : ''}>
-            <span class="sw-bg" aria-label="${pinOf(e.id) ? '고정 풀기' : '맨 위에 고정'}">${ICON.pin}</span>
+            <span class="sw-bg" aria-label="${pinOf(e.id) ? '별표 빼기' : '별표'}">${ICON.starF}</span>
             ${e.quick
               ? `<button class="tri ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료"><svg viewBox="0 0 24 24"><path d="M5 2.5v21l18-10.5z"/></svg></button>`
               : `<button class="chk ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료">${done ? ICON.check : ''}</button>`}
@@ -541,23 +560,8 @@ after.weekly = () => {
 };
 
 after.list = () => {
-  // 항목을 오른쪽으로 밀면 맨 위에 고정 / 고정 풀기
-  $$('.todo.sw').forEach((li) => {
-    let x0 = 0, y0 = 0, dx = 0, on = false, dead = false;
-    li.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; dead = false; }, { passive: true });
-    li.addEventListener('touchmove', (e) => {
-      if (dead) return;
-      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-      if (!on) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { dead = true; return; } if (mx > 10 && mx > Math.abs(my)) { on = true; cancelLP(); li.classList.add('swiping'); } else return; }
-      e.preventDefault(); dx = Math.max(0, Math.min(mx * .6, 52));
-      li.style.setProperty('--dx', dx + 'px'); li.classList.toggle('arm', dx > 40);
-    }, { passive: false });
-    li.addEventListener('touchend', () => {
-      if (!on) return; swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
-      li.classList.remove('swiping'); li.style.setProperty('--dx', '0px');
-      if (dx > 40) setTimeout(() => togglePin(li.dataset.pin), 160);
-    });
-  });
+  // 항목을 오른쪽으로 밀면 별표 / 별표 빼기
+  $$('.todo.sw').forEach((li) => swipeStar(li, () => togglePin(li.dataset.pin)));
   // 빈 곳을 누르면 바로 적기
   const sc = $('#list-scroll'); let sy = 0;
   sc.addEventListener('pointerdown', (e) => { sy = e.clientY; });
@@ -754,7 +758,8 @@ function fitBars(rootEl, sel = '.bar, .ptitle') {
     if (b.scrollWidth <= b.clientWidth + 1) return;
     const full = [...(b.dataset.t || b.textContent)]; b.dataset.t = full.join('');
     let n = full.length;
-    while (n > 0) { b.textContent = full.slice(0, n).join(''); if (b.scrollWidth <= b.clientWidth + 1) break; n--; }
+    const mk = b.querySelector(':scope > .star-mark'); // 별표는 남기고 글자만 줄임
+    while (n > 0) { b.textContent = full.slice(0, n).join(''); if (mk) b.prepend(mk); if (b.scrollWidth <= b.clientWidth + 1) break; n--; }
   });
 }
 after.month = () => {
@@ -834,19 +839,19 @@ function layoutTimed(list, minDur = 30, snap = false) {
   return out;
 }
 const shortTime = (t) => { if (!t) return ''; const [h, mm] = t.split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${mm ? ':' + pad(mm) : '시'}`; };
-function evBlocks(list, narrow) {
+function evBlocks(list, narrow, starDay) {
   return layoutTimed(list, 60, true).map((g) => { // 1시간 칸 기본, N시간이면 N칸
     const hasMemo = !!g.e.memo || memosOn(g.e.start).length > 0;
     const hasNote = (g.e.notes || []).some((n) => n.by !== g.e.owner); // 상대가 남긴 메모 = 검은 동그라미
-    return `<button class="ev" data-act="openEvent" data-lp="evNote" data-id="${g.e.id}" style="--c:${colorOf(g.e)};top:${g.s / 60 * ROW + 2}px;height:${(g.f - g.s) / 60 * ROW - 4}px;left:calc(${g.col} * 100% / ${g.n} + 4px);width:calc(100% / ${g.n} - 8px)">
-      <span class="ev-t">${esc(g.e.title)}</span>${hasMemo ? '<span class="mini"></span>' : ''}${hasNote ? '<span class="mini dot"></span>' : ''}
+    return `<button class="ev ${starDay && pinOf(g.e.id, ME, starDay) ? 'starred' : ''}" data-act="openEvent" data-lp="evNote" data-id="${g.e.id}" style="--c:${colorOf(g.e)};top:${g.s / 60 * ROW + 2}px;height:${(g.f - g.s) / 60 * ROW - 4}px;left:calc(${g.col} * 100% / ${g.n} + 4px);width:calc(100% / ${g.n} - 8px)">
+      <span class="ev-t">${starDay ? starMark(g.e.id, starDay) : ''}${esc(g.e.title)}</span>${hasMemo ? '<span class="mini"></span>' : ''}${hasNote ? '<span class="mini dot"></span>' : ''}
       ${narrow ? `<small class="nt">${timeLabel(g.e.startTime)} – ${timeLabel(g.e.endTime || g.e.startTime)}</small>` : `<small>${timeLabel(g.e.startTime)}${g.e.endTime ? ' – ' + timeLabel(g.e.endTime) : ''}${g.e.owner !== ME ? ' · ' + esc(db.users[g.e.owner].name) : ''}</small>`}
     </button>`;
   }).join('');
 }
 SCREENS.day = () => {
   const evs = visibleEvents().filter((e) => covers(e, S.sel));
-  const allday = evs.filter((e) => !isTimed(e));
+  const allday = starFirst(evs.filter((e) => !isTimed(e)), S.sel);
   const timed = evs.filter(isTimed);
   const dls = visibleDeadlines().filter((d) => d.from <= S.sel && d.to >= S.sel);
   const stkDay = stickerOn(S.viewPartner ? YOU : ME, S.sel);
@@ -861,18 +866,19 @@ SCREENS.day = () => {
       ${dmust.map((x) => `<button class="chip evc de-chip" style="--c:${DATE_C.must}" data-act="deChip" data-id="${x.id}">${esc(x.title)}</button>`).join('')}
       ${stkDay ? `<button class="chip stk-chip" data-act="openSticker" data-id="${stkDay.id}">${STICKERS[stkDay.kind] ? STICKERS[stkDay.kind].svg : ''} ${esc(db.users[stkDay.from].name)}의 스티커</button>` : ''}
       ${dls.map((d) => `<button class="chip red" data-act="openDeadline" data-id="${d.id}">레드라인 · ${esc(d.title)} ${d.to === S.sel ? '· 오늘까지' : `· ${diffDays(S.sel, d.to)}일 남음`}</button>`).join('')}
-      ${allday.map((e) => `<button class="chip evc" style="--c:${colorOf(e)}" data-act="openEvent" data-lp="evNote" data-id="${e.id}">${esc(e.title)}</button>`).join('')}
+      ${allday.map((e) => `<button class="chip evc ${pinOf(e.id, ME, S.sel) ? 'starred' : ''}" style="--c:${colorOf(e)}" data-act="openEvent" data-lp="evStar" data-id="${e.id}">${starMark(e.id, S.sel)}${esc(e.title)}</button>`).join('')}
     </div>` : ''}
     <div class="scroll" id="tl-scroll">
       <div class="timeline">
         ${hours}
-        <div class="ev-layer">${evBlocks(timed)}</div>
+        <div class="ev-layer">${evBlocks(timed, false, S.sel)}</div>
       </div>
     </div>
   </section>`;
 };
 after.day = (fresh) => {
   fitBars(app, '.chip.evc, .ev-t');
+  $$('.ev-layer .ev').forEach((b) => swipeStar(b, () => togglePin(b.dataset.id, S.sel))); // 시간 일정: 오른쪽으로 밀어 별표
   const st = $('#sd-' + S.sel); const strip = $('#strip');
   if (st && strip) strip.scrollLeft = st.offsetLeft;
   if (fresh) {
@@ -2495,6 +2501,7 @@ function rangeChoice(s) {
 
 /* ================= 꾹 누르기 ================= */
 const LONG = {
+  evStar: (el) => togglePin(el.dataset.id, S.sel), // 하루 화면 전체 일정: 꾹 → 별표
   mood: () => moodPicker(),
   dateCal: () => { // 클립 꾹 → 데이트 캘린더 (표시만 고칠 수 있음)
     Object.assign(S, { dateMode: true, dateFilter: true, photoMode: false, placing: null, rangeStart: null, rangeEnd: null });
