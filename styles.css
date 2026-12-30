@@ -1203,3 +1203,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .wk-cat { align-self: end; justify-self: center; width: 34px; height: 24px; margin-bottom: 2px; background: var(--fg); -webkit-mask: url("assets/icons/cat.png") center bottom / contain no-repeat; mask: url("assets/icons/cat.png") center bottom / contain no-repeat; }
 /* v49: 아래 바 — 발바닥 (상대 캘린더를 보는 중이면 채워짐) */
 .paw-btn.filled .ico { fill: currentColor; }
+/* v50: 아래 바 새 아이콘 — 지금 있는 곳은 채움, 고양이는 상대 캘린더 볼 때만 채움(내 캘린더면 비어 있음) */
+.bottombar .ico .f { fill: none; }
+.bottombar button.on .ico .f { fill: currentColor; }
+.bottombar button.on .ico .in { stroke: var(--bg); }

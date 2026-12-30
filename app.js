@@ -37,6 +37,11 @@ const ICON = {
   star: I('<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5"/>'),
   diamond: I('<path d="M10.4 3.6Q12 2 13.6 3.6L20.4 10.4Q22 12 20.4 13.6L13.6 20.4Q12 22 10.4 20.4L3.6 13.6Q2 12 3.6 10.4Z"/>'), // 네모·동그라미와 같은 크기, 같은 정도로 둥근 모서리
   paw: I('<path d="M12 11.8c-3.4 0-6.1 3.1-6.1 5.6 0 1.8 1.4 2.8 3 2.8 1.3 0 2-.7 3.1-.7s1.8.7 3.1.7c1.6 0 3-1 3-2.8 0-2.5-2.7-5.6-6.1-5.6z"/><ellipse cx="8.9" cy="5.9" rx="2" ry="2.5"/><ellipse cx="15.1" cy="5.9" rx="2" ry="2.5"/><ellipse cx="4.6" cy="10.4" rx="1.8" ry="2.3" transform="rotate(-20 4.6 10.4)"/><ellipse cx="19.4" cy="10.4" rx="1.8" ry="2.3" transform="rotate(20 19.4 10.4)"/>'),
+  nbMemo: I('<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path class="in" d="M14 4v3.5a2.5 2.5 0 0 0 2.5 2.5H20"/>'),
+  nbCal: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="M4 9.5h16"/>'),
+  nbCat: I('<path class="f" d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>'),
+  nbPhoto: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="m4.5 17 5-5 3.5 3.5 2-2 4.5 4.5"/>'),
+  nbSet: I('<path d="M4 8h2.6M11.4 8H20M4 16h8.6M17.4 16H20"/><circle class="f" cx="9" cy="8" r="2.4"/><circle class="f" cx="15" cy="16" r="2.4"/>'),
   plus: I('<path d="M12 4v16M4 12h16"/>'),
   menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   circle: I('<circle cx="12" cy="12" r="8.5"/>'),
@@ -788,11 +793,11 @@ SCREENS.month = () => {
     <div class="weekdays">${WD.map((d, i) => `<span class="${i === 0 ? 'sun' : ''}">${d}</span>`).join('')}</div>
     <div class="grid" id="grid">${html}</div>
     <nav class="bottombar">
-      <button data-act="toMemo" data-lp="square" aria-label="메모">${ICON.square}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
-      <button class="paw-btn ${S.viewPartner ? 'filled' : ''}" data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.paw}</button>
-      <button data-act="home" data-lp="plus" aria-label="홈">${ICON.diamond}</button>
-      <button data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.bars}</button>
-      <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.circle}</button>
+      <button class="${S.screen === 'memo' ? 'on' : ''}" data-act="toMemo" data-lp="square" aria-label="메모">${ICON.nbMemo}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
+      <button class="${S.screen === 'month' && !S.viewPartner ? 'on' : ''}" data-act="home" data-lp="plus" aria-label="홈">${ICON.nbCal}</button>
+      <button class="${S.viewPartner ? 'on' : ''}" data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.nbCat}</button>
+      <button class="${S.screen === 'gallery' ? 'on' : ''}" data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.nbPhoto}</button>
+      <button class="${S.screen === 'settings' ? 'on' : ''}" data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.nbSet}</button>
     </nav>
   </section>`;
 };
