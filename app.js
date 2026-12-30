@@ -660,6 +660,13 @@ after.timetable = (fresh) => {
   });
   // 일정 블록을 오른쪽으로 밀면 그날 별표 (LIST 맨 위로)
   if (ttOwner() === ME) $$('.tt-b.tev', g).forEach((b) => swipeStar(b, () => togglePin(b.dataset.id, S.ttDate || todayStr())));
+  // 루틴 블록을 오른쪽으로 밀면 수행 (한 번 더 밀면 수행 취소)
+  if (ttOwner() === ME) $$('.tt-b.rt', g).forEach((b) => swipeStar(b, () => {
+    const r = db.routines.find((x) => x.id === b.dataset.id); if (!r) return; const d = S.ttDate || todayStr(); const lg = rtLog(r, d); const was = lg && lg.status === 'done';
+    db.routineLog = db.routineLog.filter((x) => !(x.rid === r.id && x.date === d));
+    if (!was) db.routineLog.push({ id: uid(), rid: r.id, owner: ME, date: d, status: 'done', at: Date.now() });
+    save(); toast(was ? '수행을 취소했어요' : `${r.title} 수행!`); render(false, true);
+  }));
   /* 빈 칸을 잠깐 누르고 있다가 끌면 그 시간만큼 칠해지고, 손을 떼면 바로 이름만 적는 창 */
   const grid = $('#tt-grid'), lay = $('.tt-lay', grid); let timer = null, drag = null, sx = 0, sy = 0, auto = null, lastY = 0;
   const cellAt = (x, y) => { const r = lay.getBoundingClientRect(); const col = Math.max(0, Math.min(5, Math.floor((x - r.left) / (r.width / 6)))); const row = Math.max(0, Math.min(23, Math.floor((y - r.top) / TT_ROW))); return (row + 1) * 60 + col * 10; };
