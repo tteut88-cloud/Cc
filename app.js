@@ -574,7 +574,7 @@ after.weekly = (fresh) => {
   if (fresh) { // 이번 주 가장 이른 일정이 보이게 (없으면 오전 8시)
     const ws = S.weekStart || weekOf(todayStr()); const ds = [...Array(7)].map((_, i) => addDays(ws, i));
     const ts = visibleEvents().filter((e) => isTimed(e) && ds.some((d) => covers(e, d))).map((e) => toMin(e.startTime) / 60);
-    sc.scrollTop = Math.max(0, (Math.min(ts.length ? Math.min(...ts) : 8, 8) - 0.4) * WK_ROW);
+    sc.scrollTop = Math.floor(Math.min(ts.length ? Math.min(...ts) : 8, 8)) * WK_ROW; // 그 시간 줄이 맨 위에 딱 붙게
   }
   let x0 = 0, y0 = 0; // 좌우로 밀면 지난주 / 다음 주
   sc.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
