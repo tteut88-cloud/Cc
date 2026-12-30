@@ -1149,3 +1149,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .de-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); text-align: left; }
 .de-row span { flex: 1; font-weight: 600; }
 .de-row em { font-style: normal; color: var(--muted); font-size: .78em; }
+
+/* ===== v42: 리스트 오른쪽으로 밀어 맨 위 고정 ===== */
+.todo.sw { position: relative; touch-action: pan-y; --dx: 0px; }
+.todo.sw > :not(.sw-bg) { transform: translateX(var(--dx)); transition: transform .22s ease; }
+.todo.sw.swiping > :not(.sw-bg) { transition: none; }
+.sw-bg { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; font-size: .78em; font-weight: 700; color: var(--muted); opacity: 0; transition: opacity .15s, color .15s; pointer-events: none; }
+.sw-bg svg { width: 18px; height: 18px; }
+.todo.sw.swiping .sw-bg { opacity: .8; }
+.todo.sw.arm .sw-bg { color: var(--accent, #ff6f9c); opacity: 1; }
+.todo.sw.swiping > :not(.sw-bg) { opacity: .55; }
+.pin-mark { display: inline-flex; vertical-align: -2px; margin-right: 5px; color: var(--accent, #ff6f9c); }
+.pin-mark svg { width: 15px; height: 15px; }
+.todo.pinned:has(+ .todo:not(.pinned)) { border-bottom: 1px dashed var(--line); padding-bottom: 13px; margin-bottom: 4px; }

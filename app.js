@@ -32,6 +32,7 @@ const ICON = {
   right: I('<path d="M9 5l7 7-7 7"/>'),
   search: I('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>'),
   square: I('<rect x="4" y="4" width="16" height="16" rx="3.5"/>'),
+  pin: I('<path d="M9 3.5h6l-.8 6.2 3.8 3.3v1.2H6V13l3.8-3.3z"/><path d="M12 14.2V21"/>'),
   hash: I('<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>'),
   star: I('<path d="M12 3.5v17M4.6 7.75l14.8 8.5M4.6 16.25l14.8-8.5"/>'),
   diamond: I('<path d="M12 3 21 12 12 21 3 12z"/>'),
@@ -149,7 +150,7 @@ function emptyDb() {
       b: { name: '상대', colors: { ...DEFAULT_COLORS, shared: '#ff8fb1' }, font: 'wanted', theme: 'light', fs: 1, allowAccess: false },
     },
     events: [], deadlines: [], memos: [], todos: [], moods: {}, moodLog: [], photos: { a: {}, b: {} }, notifs: [],
-    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [], dateEvents: [],
+    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [], dateEvents: [], pins: [],
   };
 }
 function ensureShape(d) {
@@ -261,10 +262,20 @@ const memoNotifs = () => db.notifs.filter((n) => n.to === ME && MEMO_NOTIF.inclu
 const unreadMemos = () => memoNotifs().filter((n) => !n.read).length;
 /* ① LIST = 오늘 일정 (내 일정 + 상대가 공유한 일정). 완료 체크는 사람마다 따로 */
 const isDone = (e, who) => !!(e.doneBy && e.doneBy[who]);
+/* 리스트 상단 고정: 그날 내 리스트에서만 (사람마다 따로) */
+const pinOf = (id, who = ME, t = todayStr()) => db.pins.find((p) => p.ev === id && p.owner === who && p.date === t);
+function togglePin(id) {
+  const p = pinOf(id);
+  if (p) db.pins = db.pins.filter((x) => x !== p);
+  else db.pins.push({ id: uid(), ev: id, owner: ME, date: todayStr(), at: Date.now() });
+  db.pins = db.pins.filter((x) => x.date >= addDays(todayStr(), -7)); // 지난 고정은 정리
+  save(); toast(p ? '고정을 풀었어요' : '맨 위에 고정했어요'); render(false, true);
+}
 function listToday(who) {
   const t = todayStr();
+  const pa = (e) => { const p = pinOf(e.id, who, t); return p ? p.at : 0; };
   return visibleEvents(who).filter((e) => covers(e, t))
-    .sort((a, b) => (isTimed(a) ? 1 : 0) - (isTimed(b) ? 1 : 0) || (a.startTime || '').localeCompare(b.startTime || ''));
+    .sort((a, b) => (pa(b) ? 1 : 0) - (pa(a) ? 1 : 0) || pa(a) - pa(b) || (isTimed(a) ? 1 : 0) - (isTimed(b) ? 1 : 0) || (a.startTime || '').localeCompare(b.startTime || ''));
 }
 function progressOf(who) { const l = listToday(who); const done = l.filter((e) => isDone(e, who)).length; return { total: l.length, done, pct: l.length ? Math.round(done / l.length * 100) : 0 }; }
 const photosOn = (s) => db.gallery.filter((g) => g.date === s && g.onCal).sort((a, b) => (a.ord ?? 1e15) - (b.ord ?? 1e15) || b.at - a.at); // 달력에 붙인 사진만, 맨 앞 = 대표
@@ -461,11 +472,12 @@ SCREENS.list = () => {
     <div class="scroll" id="list-scroll">
       <ul class="todo-list">
         ${items.length ? items.map((e) => { const done = isDone(e, ME); return `
-          <li class="todo ${done ? 'done' : ''} ${e.quick ? 'quick' : ''}" ${e.owner === ME ? `data-lp="todoEdit" data-id="${e.id}"` : ''}>
+          <li class="todo sw ${done ? 'done' : ''} ${e.quick ? 'quick' : ''} ${pinOf(e.id) ? 'pinned' : ''}" data-pin="${e.id}" ${e.owner === ME ? `data-lp="todoEdit" data-id="${e.id}"` : ''}>
+            <span class="sw-bg">${ICON.pin}<b>${pinOf(e.id) ? '고정 풀기' : '맨 위에 고정'}</b></span>
             ${e.quick
               ? `<button class="tri ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료"><svg viewBox="0 0 24 24"><path d="M5 2.5v21l18-10.5z"/></svg></button>`
               : `<button class="chk ${done ? 'on' : ''}" data-act="toggleDone" data-id="${e.id}" aria-label="완료">${done ? ICON.check : ''}</button>`}
-            <span class="txt">${esc(e.title)}</span>
+            <span class="txt">${pinOf(e.id) ? `<i class="pin-mark">${ICON.pin}</i>` : ''}${esc(e.title)}</span>
             <span class="todo-when">${isTimed(e) ? `${timeLabel(e.startTime)}${e.endTime ? ` – ${timeLabel(e.endTime)}` : ''}` : e.start !== e.end ? `${parse(e.start).getDate()}–${parse(e.end).getDate()}일` : '하루 종일'}${e.deadline ? ' <span class="dl-tri"></span>' : ''}</span>
             ${e.owner !== ME ? `<span class="tag">${esc(you().name)}</span>` : e.shared ? '<span class="tag">함께</span>' : ''}
           </li>`; }).join('') : (S.quickAdd ? '' : '<li class="empty">오늘은 일정이 없어요<br/>빈 곳을 누르면 바로 적을 수 있어요</li>')}
@@ -529,6 +541,23 @@ after.weekly = () => {
 };
 
 after.list = () => {
+  // 항목을 오른쪽으로 밀면 맨 위에 고정 / 고정 풀기
+  $$('.todo.sw').forEach((li) => {
+    let x0 = 0, y0 = 0, dx = 0, on = false, dead = false;
+    li.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; dead = false; }, { passive: true });
+    li.addEventListener('touchmove', (e) => {
+      if (dead) return;
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!on) { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { dead = true; return; } if (mx > 10 && mx > Math.abs(my)) { on = true; cancelLP(); li.classList.add('swiping'); } else return; }
+      e.preventDefault(); dx = Math.max(0, Math.min(mx, 140));
+      li.style.setProperty('--dx', dx + 'px'); li.classList.toggle('arm', dx > 70);
+    }, { passive: false });
+    li.addEventListener('touchend', () => {
+      if (!on) return; swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
+      li.classList.remove('swiping'); li.style.setProperty('--dx', '0px');
+      if (dx > 70) setTimeout(() => togglePin(li.dataset.pin), 160);
+    });
+  });
   // 빈 곳을 누르면 바로 적기
   const sc = $('#list-scroll'); let sy = 0;
   sc.addEventListener('pointerdown', (e) => { sy = e.clientY; });
