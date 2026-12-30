@@ -41,7 +41,7 @@ const ICON = {
   nbCal: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="M4 9.5h16"/>'),
   nbCat: I('<path class="f" d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>'),
   nbPhoto: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="m4.5 17 5-5 3.5 3.5 2-2 4.5 4.5"/>'),
-  nbSet: I('<path d="M4 8h2.6M11.4 8H20M4 16h8.6M17.4 16H20"/><circle class="f" cx="9" cy="8" r="2.4"/><circle class="f" cx="15" cy="16" r="2.4"/>'),
+  nbSet: I('<circle cx="12" cy="12.25" r="8.2"/>'),
   plus: I('<path d="M12 4v16M4 12h16"/>'),
   menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   circle: I('<circle cx="12" cy="12" r="8.5"/>'),
@@ -794,10 +794,10 @@ SCREENS.month = () => {
     <div class="grid" id="grid">${html}</div>
     <nav class="bottombar">
       <button class="${S.screen === 'memo' ? 'on' : ''}" data-act="toMemo" data-lp="square" aria-label="메모">${ICON.nbMemo}${unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''}</button>
-      <button class="${S.screen === 'month' && !S.viewPartner ? 'on' : ''}" data-act="home" data-lp="plus" aria-label="홈">${ICON.nbCal}</button>
+      <button data-act="home" data-lp="plus" aria-label="홈">${ICON.nbCal}</button>
       <button class="${S.viewPartner ? 'on' : ''}" data-act="togglePartner" aria-label="${S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`}">${ICON.nbCat}</button>
       <button class="${S.screen === 'gallery' ? 'on' : ''}" data-act="toGallery" data-lp="bars" aria-label="갤러리">${ICON.nbPhoto}</button>
-      <button class="${S.screen === 'settings' ? 'on' : ''}" data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.nbSet}</button>
+      <button data-act="toSettings" data-lp="circle" aria-label="설정">${ICON.nbSet}</button>
     </nav>
   </section>`;
 };
