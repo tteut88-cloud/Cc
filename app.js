@@ -627,7 +627,7 @@ SCREENS.timetable = () => {
   for (let h = 1; h <= 24; h++) rows += `<div class="tt-r ${h > 12 ? 'pm' : ''}"><b>${pad(h)}</b>${[0, 1, 2, 3, 4, 5].map((c) => `<i data-act="ttCell" data-m="${(h % 24) * 60 + c * 10}"></i>`).join('')}</div>`;
   // 일정과 루틴을 한데 모아, 시간이 겹치면 한 줄을 위아래로 나눠 씀
   const items = [
-    ...evs.map((e) => { const a = e.start < d ? 0 : Math.floor(toMin(e.startTime) / 5) * 5; return { a, b: e.end > d ? 1440 : Math.max(Math.ceil(toMin(e.endTime || e.startTime) / 5) * 5, a + 10), cls: 'tev', style: `--c:${colorOf(e)}`, label: esc(e.title), act: 'openEvent', id: e.id }; }),
+    ...evs.map((e) => { const a = e.start < d ? 0 : Math.floor(toMin(e.startTime) / 5) * 5; return { a, b: e.end > d ? 1440 : Math.max(Math.ceil(toMin(e.endTime || e.startTime) / 5) * 5, a + 10), cls: `tev${pinOf(e.id, ME, d) ? ' pinned' : ''}`, style: `--c:${colorOf(e)}`, label: `${pinOf(e.id, ME, d) ? `<i class="star-mark">${ICON.starF}</i>` : ''}${esc(e.title)}`, act: 'openEvent', id: e.id }; }),
     ...rts.map((r) => { const st = (rtLog(r, d) || {}).status;
       return { a: toMin(r.start), b: toMin(r.end), cls: `rt ${st || ''}`, style: `--c:${rtColor(who)}`, label: `${st === 'done' ? ICON.check : st === 'skip' ? '' : ICON.repeat}${esc(r.title)}`, act: 'ttRoutine', id: r.id }; }),
   ].sort((x, y) => x.a - y.a || y.b - x.b);
@@ -655,9 +655,11 @@ after.timetable = (fresh) => {
   g.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   g.addEventListener('touchend', (e) => {
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    if (drag) return;
+    if (drag || e.target.closest('.tt-b')) return; // 블록 위에서 민 건 별표
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.ttNext : actions.ttPrev)(); }
   });
+  // 일정 블록을 오른쪽으로 밀면 그날 별표 (LIST 맨 위로)
+  if (ttOwner() === ME) $$('.tt-b.tev', g).forEach((b) => swipeStar(b, () => togglePin(b.dataset.id, S.ttDate || todayStr())));
   /* 빈 칸을 잠깐 누르고 있다가 끌면 그 시간만큼 칠해지고, 손을 떼면 바로 이름만 적는 창 */
   const grid = $('#tt-grid'), lay = $('.tt-lay', grid); let timer = null, drag = null, sx = 0, sy = 0, auto = null, lastY = 0;
   const cellAt = (x, y) => { const r = lay.getBoundingClientRect(); const col = Math.max(0, Math.min(5, Math.floor((x - r.left) / (r.width / 6)))); const row = Math.max(0, Math.min(23, Math.floor((y - r.top) / TT_ROW))); return (row + 1) * 60 + col * 10; };
