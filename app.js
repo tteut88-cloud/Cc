@@ -149,7 +149,7 @@ function emptyDb() {
       b: { name: '상대', colors: { ...DEFAULT_COLORS, shared: '#ff8fb1' }, font: 'wanted', theme: 'light', fs: 1, allowAccess: false },
     },
     events: [], deadlines: [], memos: [], todos: [], moods: {}, moodLog: [], photos: { a: {}, b: {} }, notifs: [],
-    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [],
+    gallery: [], stickers: [], pokes: [], goals: [], settings: {}, dayNotes: [], buckets: [], dateMarks: [], dateEvents: [],
   };
 }
 function ensureShape(d) {
@@ -573,6 +573,40 @@ const isPublicHoliday = (s) => PUBLIC_HOL.includes(HOLIDAYS(s)); // 빨간 날
 /* ---------- 데이트 캘린더 (둘이 같이 고치는 표시: 못 보는 날 / 꼭 봐야 하는 날) ---------- */
 const roleSym = (r) => (r === 'a' ? 'hash' : 'star'); // 사용자1 = #, 사용자2 = *
 const dateMark = (s) => db.dateMarks.find((x) => x.date === s) || null;
+/* 데이트 일정: 꼭 봐요 = 모든 캘린더에 공유, 못 봐요 = 데이트 캘린더에서만 */
+const DATE_C = { must: '#e2568f', no: '#e5484d' };
+const dateEvsOn = (s, kinds = ['must', 'no']) => db.dateEvents.filter((x) => x.date === s && kinds.includes(x.kind)).sort((a, b) => a.at - b.at);
+const dateEvBars = (kinds) => db.dateEvents.filter((x) => kinds.includes(x.kind)).map((x) => ({ id: x.id, title: x.title, start: x.date, end: x.date, owner: x.by, dateEv: x.kind }));
+function dateEventSheet(s, ev) {
+  const list = dateEvsOn(s); const cur = ev || null; let kind = cur ? cur.kind : ((dateMark(s) || {}).kind || 'must');
+  openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>${cur ? '데이트 일정 수정' : '데이트 일정'}</h3><button class="icon-btn" data-act="deSave">${ICON.check}</button></div>
+    <div class="confirm-sub" style="margin-top:-6px">${fmtDate(s)}</div>
+    <div class="field"><input id="de-title" value="${cur ? esc(cur.title) : ''}" placeholder="무슨 일정이에요?" autocomplete="off" enterkeyhint="done" /></div>
+    <div class="de-kinds"><button data-k="must" class="de-k ${kind === 'must' ? 'on' : ''}"><i class="lg-must"></i>꼭 봐요<small>모든 캘린더에 보여요</small></button><button data-k="no" class="de-k ${kind === 'no' ? 'on' : ''}"><i class="lg-no"></i>못 봐요<small>데이트 캘린더에서만</small></button></div>
+    ${!cur && list.length ? `<div class="lbl-sm" style="margin-top:14px">이날 데이트 일정</div><div class="de-list">${list.map((x) => `<button class="de-row" data-act="deOpen" data-id="${x.id}"><i class="${x.kind === 'must' ? 'lg-must' : 'lg-no'}"></i><span>${esc(x.title)}</span><em>${esc(whoName(x.by))}</em></button>`).join('')}</div>` : ''}
+    ${cur ? '<button class="btn danger block" data-act="deDel" style="margin-top:10px">삭제</button>' : ''}`, {
+    bind: (sh) => {
+      $$('.de-k', sh).forEach((b) => { b.onclick = () => { kind = b.dataset.k; $$('.de-k', sh).forEach((x) => x.classList.toggle('on', x === b)); }; });
+      const i = $('#de-title', sh); i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); actions.deSave(); } });
+      setTimeout(() => i.focus(), 250);
+    },
+  });
+  actions.deSave = () => {
+    const t = $('#de-title').value.trim(); if (!t) { toast('일정 이름을 적어주세요'); return; }
+    if (cur) Object.assign(cur, { title: t, kind, editedBy: ME });
+    else {
+      db.dateEvents.push({ id: uid(), date: s, title: t, kind, by: ME, at: Date.now() });
+      notify('date', `${me().name}님이 데이트 일정을 넣었어요: ${fmtDate(s)} · ${kind === 'must' ? '꼭 봐요' : '못 봐요'} · ${t}`);
+    }
+    // 그날 표시도 같이 (꼭 봐요가 하나라도 있으면 꼭 봐요)
+    const ks = dateEvsOn(s).map((x) => x.kind);
+    db.dateMarks = db.dateMarks.filter((x) => x.date !== s);
+    if (ks.length) db.dateMarks.push({ id: s, date: s, kind: ks.includes('must') ? 'must' : 'no', by: ME, at: Date.now() });
+    save(); closeSheet(); render(false, true);
+  };
+  actions.deOpen = (el) => { const x = db.dateEvents.find((y) => y.id === el.dataset.id); if (x) dateEventSheet(s, x); };
+  actions.deDel = () => confirmSheet('이 데이트 일정을 지울까요?', esc(cur.title), '지우기', () => { db.dateEvents = db.dateEvents.filter((x) => x !== cur); save(); render(false, true); }, true);
+}
 function cycleDateMark(s) { // 없음 → 못 봐요 → 꼭 봐요 → 없음
   const cur = dateMark(s); const next = !cur ? 'no' : cur.kind === 'no' ? 'must' : null;
   db.dateMarks = db.dateMarks.filter((x) => x.date !== s);
@@ -589,7 +623,7 @@ SCREENS.month = () => {
   const daysIn = new Date(y, m + 1, 0).getDate();
   const weeks = 5; // 5줄 고정: 6주가 필요한 달은 마지막 주 날짜(30·31일 등)를 첫 줄 빈칸에 넣음
   const firstDate = ymd(first), lastDate = ymd(new Date(y, m, daysIn));
-  const evs = visibleEvents();
+  const evs = S.dateMode ? dateEvBars(['must', 'no']) : [...visibleEvents(), ...dateEvBars(['must'])];
   const owner = S.viewPartner ? YOU : ME;
   const other = owner === ME ? YOU : ME;
   const t = todayStr();
@@ -644,7 +678,7 @@ SCREENS.month = () => {
       for (let k = vis0; k <= vis1; k++) occ[k][lane] = true;
       if (lane >= MAX_LANES) return;
       const contL = e.start < addDays(ws, vis0); const contR = e.end > addDays(ws, vis1);
-      out += `<div class="bar ${contL ? 'cont-l' : ''} ${contR ? 'cont-r' : ''}" style="--c:${colorOf(e)};left:calc(${vis0} * 100% / 7 + 3px);width:calc(${vis1 - vis0 + 1} * 100% / 7 - 6px);top:${BAR_TOP + lane * BAR_STEP}px">${esc(e.title)}</div>`;
+      out += `<div class="bar ${contL ? 'cont-l' : ''} ${contR ? 'cont-r' : ''} ${e.dateEv ? 'de-bar de-' + e.dateEv : ''}" style="--c:${e.dateEv ? DATE_C[e.dateEv] : colorOf(e)};left:calc(${vis0} * 100% / 7 + 3px);width:calc(${vis1 - vis0 + 1} * 100% / 7 - 6px);top:${BAR_TOP + lane * BAR_STEP}px">${esc(e.title)}</div>`;
     });
     return out;
   };
@@ -787,13 +821,15 @@ SCREENS.day = () => {
   const timed = evs.filter(isTimed);
   const dls = visibleDeadlines().filter((d) => d.from <= S.sel && d.to >= S.sel);
   const stkDay = stickerOn(S.viewPartner ? YOU : ME, S.sel);
+  const dmust = dateEvsOn(S.sel, ['must']);
   let hours = '';
   for (let h = 0; h < 24; h++) hours += `<div class="hour"><div class="lbl">${hourLabel(h)}</div><div class="slot" data-act="slot" data-hour="${h}"></div></div>`;
   return `
   <section class="screen">
     ${topbar(dateTitle(S.sel), `<button class="icon-btn" data-act="newEvent" aria-label="일정 추가">${ICON.plus}</button>`)}
     ${stripHTML()}
-    ${allday.length || dls.length || stkDay ? `<div class="allday allday-row">
+    ${allday.length || dls.length || stkDay || dmust.length ? `<div class="allday allday-row">
+      ${dmust.map((x) => `<button class="chip evc de-chip" style="--c:${DATE_C.must}" data-act="deChip" data-id="${x.id}">${esc(x.title)}</button>`).join('')}
       ${stkDay ? `<button class="chip stk-chip" data-act="openSticker" data-id="${stkDay.id}">${STICKERS[stkDay.kind] ? STICKERS[stkDay.kind].svg : ''} ${esc(db.users[stkDay.from].name)}의 스티커</button>` : ''}
       ${dls.map((d) => `<button class="chip red" data-act="openDeadline" data-id="${d.id}">레드라인 · ${esc(d.title)} ${d.to === S.sel ? '· 오늘까지' : `· ${diffDays(S.sel, d.to)}일 남음`}</button>`).join('')}
       ${allday.map((e) => `<button class="chip evc" style="--c:${colorOf(e)}" data-act="openEvent" data-lp="evNote" data-id="${e.id}">${esc(e.title)}</button>`).join('')}
@@ -2192,6 +2228,7 @@ const actions = {
     render(false, true);
   },
   toRules: () => go('rules'),
+  deChip: (el) => { const x = db.dateEvents.find((y) => y.id === el.dataset.id); if (x) dateEventSheet(x.date, x); },
   day: (el, e) => {
     const s = el.dataset.date;
     if (S.dateMode) { if (!el.classList.contains('out')) cycleDateMark(s); return; } // 데이트 캘린더: 표시만 고침
@@ -2433,7 +2470,7 @@ const LONG = {
   dateCal: () => { // 클립 꾹 → 데이트 캘린더 (표시만 고칠 수 있음)
     Object.assign(S, { dateMode: true, dateFilter: true, photoMode: false, placing: null, rangeStart: null, rangeEnd: null });
     if (S.screen !== 'month') go('month'); else render(false, true);
-    toast('칸을 누를 때마다 못 봐요 → 꼭 봐요 → 지우기');
+    toast('칸을 누르면 표시, 꾹 누르면 데이트 일정');
   },
   mealCmt: (el) => { if (!db.gallery.some((g) => g.id === el.dataset.id)) return; S.photoId = el.dataset.id; photoComments(); },
   evMemoDel: (el) => { // 일정 메모 꾹 → 내가 쓴 것만 지우기
@@ -2444,7 +2481,7 @@ const LONG = {
   },
   dayPhoto: (el) => dayPhotoMenu(el.dataset.id, el.dataset.date),
   range: (el) => {
-    if (S.dateMode) return;
+    if (S.dateMode) { if (!el.classList.contains('out')) dateEventSheet(el.dataset.date); return; } // 데이트 캘린더: 꾹 → 데이트 일정
     if (S.photoMode) { dayNoteSheet(el.dataset.date); return; } // 사진 캘린더: 꾹 → 짧은 말
     if (S.viewPartner) { toast(`${you().name}의 캘린더는 볼 수만 있어요`); return; }
     const d = el.dataset.date;

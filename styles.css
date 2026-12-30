@@ -1135,3 +1135,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .month-title { white-space: nowrap; }
 .mh-center .icon-btn { width: 28px; }
 .mh-right .icon-btn { width: 40px; }
+
+/* ===== v41 데이트 일정 ===== */
+.grid:has(.dm-edit) .bars { opacity: 1; pointer-events: none; }
+.de-bar { font-weight: 800; }
+.de-bar::before { content: ''; display: inline-block; width: 10px; height: 6px; margin-right: 3px; vertical-align: middle; background: currentColor; -webkit-mask: url(assets/icons/link.png) center / contain no-repeat; mask: url(assets/icons/link.png) center / contain no-repeat; }
+.de-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.de-k { display: grid; grid-template-columns: 18px 1fr; align-items: center; column-gap: 8px; text-align: left; padding: 12px; border-radius: 14px; border: 1.5px solid var(--line-strong); font-weight: 800; }
+.de-k small { grid-column: 2; font-weight: 600; color: var(--muted); font-size: .74em; margin-top: 2px; }
+.de-k i, .de-row i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line-strong); display: inline-block; }
+.de-k.on { border-color: var(--fg); border-width: 2px; background: var(--soft); }
+.de-list { display: flex; flex-direction: column; }
+.de-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); text-align: left; }
+.de-row span { flex: 1; font-weight: 600; }
+.de-row em { font-style: normal; color: var(--muted); font-size: .78em; }
