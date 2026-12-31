@@ -1406,13 +1406,17 @@ function widgetSheet(renew) {
   openSheet(`<div class="sheet-head"><span></span><h3>위젯 링크</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
     <p class="wg-sub">홈 화면 위젯이 이 주소로 <b>오늘 리스트와 이번 달 일정</b>(제목·시간·색)을 읽어 가요. 루틴·메모·사진은 나가지 않아요.</p>
     <div class="wg-link" id="wg-link">만드는 중…</div>
-    <button class="btn block" data-act="wgCopy">링크 복사</button>
+    <button class="btn block" data-act="wgCopy">링크 복사 (아이폰 Scriptable)</button>
+    <div class="rt-row"><button class="btn ghost" data-act="wgCopyImg" data-k="cal">안드로이드 · 큰 달력</button><button class="btn ghost" data-act="wgCopyImg" data-k="wide">안드로이드 · 가로 위젯</button></div>
     <div class="rt-row"><button class="btn ghost" data-act="wgRenew">새 링크로 바꾸기</button><button class="btn ghost" data-act="wgOff">링크 끄기</button></div>
     <p class="wg-sub small">주소를 아는 사람은 누구나 일정 제목을 볼 수 있어요. 링크가 새었으면 '새 링크로 바꾸기'를 누르면 예전 링크는 바로 막혀요.</p>`);
   let url = '';
   c.widgetLink(renew).then((u) => { url = u + '&app=' + encodeURIComponent(location.origin + location.pathname); // 위젯을 누르면 이 주소(nneow)가 열림
     u = url; const el = $('#wg-link', root); if (el) el.textContent = u; })
     .catch((e) => { const el = $('#wg-link', root); if (el) el.textContent = '만들지 못했어요: ' + (e.code || e.message); });
+  actions.wgCopyImg = async (el) => { if (!url) return; // 안드로이드: 위젯 그림 주소 (KWGT 등에서 그림으로 띄우기)
+    const u = url.replace('/widget?', '/widgetImage?').replace(/&app=[^&]*/, '') + `&kind=${el.dataset.k}&theme=${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}`;
+    try { await navigator.clipboard.writeText(u); toast('안드로이드 위젯 그림 주소를 복사했어요'); } catch { toast(u); } };
   actions.wgCopy = async () => { if (!url) return; try { await navigator.clipboard.writeText(url); toast('위젯 링크를 복사했어요'); } catch { toast(url); } };
   actions.wgRenew = () => confirmSheet('새 링크로 바꿀까요?', '지금 위젯에 넣은 예전 링크는 바로 막혀요', '바꾸기', () => widgetSheet(true));
   actions.wgOff = () => confirmSheet('위젯 링크를 끌까요?', '위젯에 일정이 더 이상 안 나와요', '끄기', async () => { await c.widgetOff(); toast('위젯 링크를 껐어요'); }, true);

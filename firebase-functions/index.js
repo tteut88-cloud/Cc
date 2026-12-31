@@ -42,13 +42,11 @@ exports.pushNotif = functions.firestore.document('couples/{cid}/docs/{docId}').o
  */
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
 const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-exports.widget = functions.https.onRequest(async (req, res) => {
-  res.set('Access-Control-Allow-Origin', '*');
-  res.set('Cache-Control', 'private, max-age=300');
-  const t = String(req.query.t || '');
-  if (!/^[a-f0-9]{32,64}$/.test(t)) { res.status(404).json({ error: 'not found' }); return; }
+// 비밀값 → 그 사람 기준 위젯 데이터 (없으면 null)
+async function widgetModel(t) {
+  if (!/^[a-f0-9]{32,64}$/.test(t)) return null;
   const tk = await admin.firestore().collection('widgetTokens').doc(t).get();
-  if (!tk.exists) { res.status(404).json({ error: 'not found' }); return; }
+  if (!tk.exists) return null;
   const { cid, role } = tk.data(); const other = role === 'a' ? 'b' : 'a';
   const snap = await admin.firestore().collection('couples').doc(cid).collection('docs').get();
   const users = {}, events = [], pins = [];
@@ -69,5 +67,28 @@ exports.widget = functions.https.onRequest(async (req, res) => {
   for (let d = first; d.slice(0, 7) === ym; d = addD(d, 1)) { const l = sortDay(vis.filter((e) => on(e, d)), d); if (l.length) month[d] = l.map((e) => item(e, d)); }
   const up = []; // 내일부터 2주 안의 일정 (위젯 아래쪽 '다가오는 일정')
   for (let d = addD(today, 1); d <= addD(today, 14) && up.length < 8; d = addD(d, 1)) sortDay(vis.filter((e) => e.start === d), d).forEach((e) => up.push({ date: d, ...item(e, d) }));
-  res.json({ v: 1, today, name: me.name || '', partner: (users[other] || {}).name || '', list, done: list.filter((x) => x.done).length, month, upcoming: up.slice(0, 8), at: Date.now() });
+  const json = { v: 1, today, name: me.name || '', partner: (users[other] || {}).name || '', list, done: list.filter((x) => x.done).length, month, upcoming: up.slice(0, 8), at: Date.now() };
+  // 그림용: 달력에 보이는 6주 안의 일정 (여러 날 일정은 이어서 그림)
+  const g0 = addD(first, -7), g1 = addD(first, 42);
+  const cal = vis.filter((e) => e.start <= g1 && e.end >= g0).map((e) => ({ id: e.id, title: String(e.title || '').slice(0, 40), start: e.start, end: e.end < e.start ? e.start : e.end, allDay: !!e.allDay, startTime: e.allDay ? '' : e.startTime || '', color: color(e), done: !!(e.doneBy && e.doneBy[role]) }));
+  const pinned = new Set(pins.filter((p) => p.owner === role).map((p) => p.ev + '|' + p.date));
+  return { json, draw: { today, list, upcoming: up.slice(0, 8), events: cal, pinned } };
+}
+
+exports.widget = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Cache-Control', 'private, max-age=300');
+  const m = await widgetModel(String(req.query.t || ''));
+  if (!m) { res.status(404).json({ error: 'not found' }); return; }
+  res.json(m.json);
+});
+
+/* 안드로이드 위젯용 그림: …/widgetImage?t=비밀값&kind=cal|wide&theme=light|dark&w=&h= → PNG */
+exports.widgetImage = functions.runWith({ memory: '512MB' }).https.onRequest(async (req, res) => {
+  const m = await widgetModel(String(req.query.t || ''));
+  if (!m) { res.status(404).send('not found'); return; }
+  const { render } = require('./render');
+  const png = render(m.draw, { kind: req.query.kind === 'wide' ? 'wide' : 'cal', theme: req.query.theme === 'dark' ? 'dark' : 'light', w: req.query.w, h: req.query.h });
+  res.set('Cache-Control', 'private, max-age=600');
+  res.type('png').send(png);
 });
