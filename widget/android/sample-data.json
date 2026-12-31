@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "today": "2026-12-31",
+  "name": "나",
+  "partner": "상대",
+  "list": [
+    { "title": "팀 회의", "time": "14:00–15:00", "color": "#e0707c", "star": true, "done": false, "shared": false, "partner": false },
+    { "title": "아침 운동", "time": "07:00–08:00", "color": "#f5a94a", "star": false, "done": true, "shared": false, "partner": false },
+    { "title": "저녁 약속", "time": "19:00–21:00", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": true }
+  ],
+  "done": 1,
+  "month": {
+    "2026-12-03": [{ "title": "친구 집들이", "time": "", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": false }],
+    "2026-12-09": [{ "title": "여행", "time": "", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": false }],
+    "2026-12-10": [{ "title": "여행", "time": "", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": false }],
+    "2026-12-11": [{ "title": "여행", "time": "", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": false }],
+    "2026-12-20": [
+      { "title": "친구 생일", "time": "", "color": "#6dbb6d", "star": true, "done": false, "shared": false, "partner": false },
+      { "title": "운동", "time": "", "color": "#f5a94a", "star": false, "done": false, "shared": false, "partner": false }
+    ],
+    "2026-12-24": [{ "title": "이브 데이트", "time": "", "color": "#ff6f9c", "star": false, "done": false, "shared": true, "partner": true }],
+    "2026-12-31": [
+      { "title": "팀 회의", "time": "14:00–15:00", "color": "#e0707c", "star": true, "done": false, "shared": false, "partner": false },
+      { "title": "아침 운동", "time": "07:00–08:00", "color": "#f5a94a", "star": false, "done": true, "shared": false, "partner": false },
+      { "title": "저녁 약속", "time": "19:00–21:00", "color": "#5b8def", "star": false, "done": false, "shared": true, "partner": true }
+    ]
+  },
+  "upcoming": [
+    { "date": "2027-01-02", "title": "새해 여행", "time": "", "color": "#f5a94a", "star": false, "done": false, "shared": true, "partner": false }
+  ],
+  "at": 1798700000000
+}
