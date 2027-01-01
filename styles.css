@@ -1752,3 +1752,22 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-tt .dk-m .topbar h1 .wk-title button:first-child { order: 0; }
 .dk-tt .dk-m .topbar h1 .wk-title span { order: 1; margin: 0 4px; }
 .dk-tt .dk-m .topbar h1 .wk-title button:last-child { order: 2; }
+/* v77 그리드 맞추기: 모든 칸 머리줄 아래 끝 88, 내용 시작 102, 옆 칸 24 · 가운데 28 */
+.dk-l .list-screen { padding-top: 36px; }
+.dk .list-title-row { height: 34px; margin-top: 2px; padding-bottom: 0; align-items: center; }
+.dk-l .list-screen > .scroll, .dk-l #list-scroll { margin-top: 0; }
+.dk-l .todo-list { border-top: 1px solid var(--line); }
+.dk .topbar h1 .wk-title { height: 34px; align-items: center; }
+.dk .topbar h1 .wk-title button { width: 34px; height: 34px; }
+.dk .wk-range { height: 32px; vertical-align: 4px; }
+.dk-gal .dk-l .topbar h1 .gal-name { display: inline; }
+.dk-memo .dk-l .memo-tabs { margin-top: 14px; }
+.dk-setm .scroll { padding-top: 0 !important; }
+.dk-setm .sm-g:first-child { margin-top: 14px; }
+.dk-top { padding-bottom: 14px; }
+.dk-dy .dy-cols { padding-top: 0; }
+.dk-tt .rt-screen { padding-top: 14px !important; }
+.dk .screen > .scroll { padding-top: 14px; }
+.dk-l #list-scroll > .todo-list:first-child, .dk-l #list-scroll > :first-child { margin-top: 0; }
+.dk-gal .dk-l .g-filter { margin-top: 14px; }
+.dk .wk-screen > .wk-head { margin-top: 14px; }
