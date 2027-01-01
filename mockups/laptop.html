@@ -63,12 +63,53 @@
 .now{position:absolute;left:42px;right:0;height:2px;background:var(--sun)}.now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:4px;background:var(--sun)}
 .add{margin:14px 24px 22px;height:44px;border-radius:var(--r);background:var(--fg);color:var(--bg);display:grid;place-items:center;font:800 14px W}
 .note{font:500 13px/1.6 W;color:#555;max-width:1440px;margin:-24px 0 40px 4px}
+
+/* 메모 화면 */
+.win.m{grid-template-columns:76px 380px 1fr}
+.mp{border-right:1px solid var(--ln);padding:30px 24px 0;display:flex;flex-direction:column;min-height:0}
+.mp .h1 .paw svg{width:22px;height:22px;fill:currentColor;stroke:none}
+.tabs{display:flex;background:var(--soft);border-radius:var(--r);padding:3px;margin-top:16px}.tabs span{flex:1;text-align:center;font:700 13px W;padding:8px 0;border-radius:calc(var(--r) - 3px);color:var(--mu)}.tabs .on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tools{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px;font:600 13px W}.tools .ck{width:20px;height:20px;margin-right:8px;display:inline-grid;vertical-align:-5px}
+.vt{display:flex;gap:4px}.vt span{width:30px;height:30px;border-radius:var(--rs);display:grid;place-items:center;color:var(--mu);font:700 14px W}.vt .on{background:var(--soft);color:var(--fg)}
+.ml{display:flex;gap:12px;padding:13px 12px;border-radius:var(--r);margin:0 -12px}.ml.on{background:var(--soft)}
+.ml .mbar{width:4px;border-radius:2px;flex:none;background:var(--c)}.ml b{font:600 15px/1.4 W;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ml span.s{display:block;font:500 12px W;color:var(--mu);margin-top:4px}
+.md{display:flex;flex-direction:column;min-height:0;padding:30px 40px 24px}
+.md .who{display:flex;align-items:center;gap:10px;font:600 13px W;color:var(--mu)}.md .av{width:32px;height:32px;border-radius:var(--r);background:#fde3e7;color:#a8323f;display:grid;place-items:center;font:800 13px W}
+.dark .md .av{background:#4a2a30;color:#f3a6b0}
+.md h3{font:800 28px/1.35 W;margin:18px 0 10px;max-width:720px}.md p{font:500 16px/1.75 W;max-width:720px}
+.md .pic{width:320px;height:200px;border-radius:var(--r);margin-top:18px;background:linear-gradient(135deg,#f6d8c4,#e8b9c8)}
+.md .acts{display:flex;gap:8px;margin-top:20px}.md .acts span{font:700 13px W;padding:8px 14px;border-radius:var(--r);border:1px solid var(--ln)}
+.cm{display:flex;gap:10px;margin-top:12px;max-width:720px}.md .cm .av{width:28px;height:28px;font-size:12px;background:#dde8fb;color:#2f5fb3;flex:none}.dark .md .cm .av{background:#22324f;color:#9dbdf3}
+.cm div{background:var(--soft);border-radius:var(--r);padding:10px 14px;font:500 14px/1.5 W}.cm i{display:block;font:600 11px W;color:var(--mu);font-style:normal;margin-bottom:2px}
+.inp{margin-top:auto;display:flex;gap:10px;align-items:center;border:1px solid var(--ln);border-radius:var(--r);padding:8px 8px 8px 16px;font:500 14px W;color:var(--mu)}.inp span{flex:1}.inp b{background:var(--fg);color:var(--bg);font:800 13px W;padding:9px 16px;border-radius:calc(var(--r) - 4px)}
 </style></head><body>
 <script>
 const ICON={memo:'<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',table:'<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>',cat:'<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>',gal:'<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',set:'<circle cx="12" cy="12.25" r="8.2"/>',home:'<path d="M12 3.5l8 8-8 8-8-8z"/>'};
+ICON.paw='<path d="M12 13.5c2.6 0 5 2.3 5 4.6 0 1.5-1.2 2.4-2.7 2.4-.9 0-1.5-.5-2.3-.5s-1.4.5-2.3.5C8.2 20.5 7 19.6 7 18.1c0-2.3 2.4-4.6 5-4.6z"/><ellipse cx="6" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="18" cy="10.5" rx="1.9" ry="2.4"/><ellipse cx="9.3" cy="6.3" rx="1.9" ry="2.5"/><ellipse cx="14.7" cy="6.3" rx="1.9" ry="2.5"/>';
 const sv=(p)=>`<svg viewBox="0 0 24 24">${p}</svg>`;
 // 2027년 1월, 오늘 = 1일(금), 고른 날 = 9일
 const ev={1:[['t','pk','팀 회의'],['t','or','아침 운동'],['t','bl','저녁 약속']],5:[['t','gr','치과']],9:[['','pk','★ 기념일 데이트']],14:[['t','or','보고서 제출']],17:[['t','pk','보고서 제']],20:[['t','bl','영화'],['t','gr','장보기']],23:[['','bl','기념일']],27:[['t','pk','회식'],['t','or','요가'],['t','gr','세탁'],['t','bl','통화']]};
+
+function rail(on){const b=(k,x)=>`<button class="${on===k?'on':''}">${sv(ICON[k])}${x||''}</button>`;
+ return `<nav class="rail"><img class="logo" src="../assets/icons/icon-192.png" alt="nneow">${b('home')}${b('memo','<span class="badge">2</span>')}${b('table')}${b('cat')}${b('gal')}<div class="sp"></div>${b('set')}</nav>`;}
+function winMemo(dark){
+ const L=[['#e0707c','오늘 저녁 7시에 역 앞에서 만나자 🐾','상대 · 나눈 메모 · 10분 전',1],['#6dbb6d','주말에 살 것: 세제, 키친타월, 고양이 간식','나 · 1월 1일 · 1시간 전'],['#5b8def','기념일 데이트 코스 후보 — 전시 보고 브런치, 아니면 한강 피크닉','나 · 일정 메모 · 기념일 데이트 · 어제'],['#f5a94a','치과 예약 확인하기','상대 · 12월 30일 · 2일 전'],['#e0707c','사진 정리해서 갤러리에 올리기','상대 · 12월 28일 · 4일 전'],['#6dbb6d','보고 싶은 영화 목록','나 · 12월 27일 · 5일 전']];
+ return `<div class="win m ${dark?'dark':''}">${rail('memo')}
+ <section class="mp"><div class="h1">메모 <span class="paw">${sv(ICON.paw)}</span></div>
+  <div class="tabs"><span>버킷</span><span class="on">메모 모음</span><span>교환 메모</span></div>
+  <div class="tools"><span><span class="ck"></span>나만 보는 메모</span><div class="vt"><span class="on">☰</span><span>▦</span></div></div>
+  ${L.map(([c,t,sub,on])=>`<div class="ml ${on?'on':''}" style="--c:${c}"><span class="mbar"></span><div><b>${t}</b><span class="s">${sub}</span></div></div>`).join('')}
+ </section>
+ <main class="md"><div class="who"><span class="av">상</span>상대 · 나눈 메모 · 1월 1일 오전 9:12</div>
+  <h3>오늘 저녁 7시에 역 앞에서 만나자 🐾</h3>
+  <p>늦으면 카페에서 기다릴게. 우산 챙겨! 비 온대.</p>
+  <div class="pic"></div>
+  <div class="acts"><span>답장</span><span>일정으로 만들기</span><span>고정</span></div>
+  <div class="sec">댓글 1</div>
+  <div class="cm"><span class="av">나</span><div><i>나 · 오전 9:20</i>응! 6시 50분까지 갈게</div></div>
+  <div class="inp"><span>답장 남기기…</span><b>보내기</b></div>
+ </main></div>`;}
 function win(dark){
  let cells='';
  for(let i=0;i<35;i++){const d=i-4;const out=d<1||d>31;const num=out?(d<1?27+d+4-1:d-31):d;const sun=i%7===0;
@@ -89,7 +130,6 @@ function win(dark){
   <div class="it"><span class="ck"></span><b>기념일 데이트</b><span class="tag">함께</span></div>
   <div class="sec">교환 메모</div>
   <div class="memo"><em>상대 · 오전 9:12</em>오늘 저녁 7시에 역 앞에서 만나자 🐾</div>
-  <div class="cat"><span class="cati">${sv(ICON.cat)}</span><div><b>상대 캘린더 보기</b><span>고양이를 누르면 바뀌어요</span></div></div>
  </section>
  <main class="cal"><div class="top"><button class="nav">‹</button><h2>2027년 1월</h2><button class="nav">›</button><div class="sp"></div><div class="seg"><span class="on">월</span><span>주</span><span>사진</span></div><div class="srch">⌕ 일정 검색</div></div>
   <div class="wd">${'일월화수목금토'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></main>
@@ -102,5 +142,5 @@ function win(dark){
    <div class="blk rt" style="top:530px;height:34px">산책</div>
    <div class="now" style="top:330px"></div></div>
   <div class="add">＋ 새 일정</div></aside></div>`;}
-document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true));
+document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true));
 </script></body></html>
