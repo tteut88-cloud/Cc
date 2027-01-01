@@ -213,11 +213,11 @@ async function createCouple(myName, wantedCode, carry) {
   await ref.set({ members: [u.uid], roles: { [u.uid]: 'a' }, code, createdAt: Date.now() });
   try { await fs.collection('invites').doc(code).set({ cid: ref.id, createdBy: u.uid, fromName: myName || '', createdAt: Date.now() }); }
   catch (e) { throw new Error(e.code === 'permission-denied' ? '이미 누가 쓰고 있는 번호예요. 다른 숫자로 정해주세요' : (e.message || '코드를 만들지 못했어요')); }
-  const prev = carry ? lastDb() : null;
+  const prev = carry ? ((await oldCoupleDb()) || lastDb()) : null;
   const db0 = prev ? prev : hooks.emptyDb();
   if (myName) db0.users.a.name = myName;
   await uploadAll(ref.id, db0, u.uid);
-  localStorage.removeItem(LAST);
+  localStorage.removeItem(LAST); localStorage.removeItem(LAST_CID);
   setInfo({ cid: ref.id, role: 'a', uid: u.uid, code });
   hooks.resetLocal(ref.id, db0);
   return code;
@@ -238,7 +238,9 @@ async function uploadAll(cid, db0, uidv) {
  * 지금까지의 데이터는 이 기기에 보관해 두었다가, 다시 연결할 때 '가져오기' 가능
  */
 const LAST = 'nneow.lastDb';
+const LAST_CID = 'nneow.lastCouple'; // 끊은 캘린더 {cid, role}: 사진까지 서버에서 다시 가져올 때 씀
 function keepLastDb(c) {
+  try { localStorage.setItem(LAST_CID, JSON.stringify({ cid: c.cid, role: c.role })); } catch { /* 무시 */ }
   const d = JSON.parse(JSON.stringify(hooks.getDb()));
   if (c.role === 'b') swapRoles(d); // 다음에 내가 코드를 만들면 내가 'a'
   d.notifs = []; d.pokes = []; d.moods = {};
@@ -250,6 +252,18 @@ function keepLastDb(c) {
   d.gallery = []; save(d);
 }
 function lastDb() { try { const x = JSON.parse(localStorage.getItem(LAST)); return x && x.users ? x : null; } catch { return null; } }
+function lastCouple() { try { const x = JSON.parse(localStorage.getItem(LAST_CID)); return x && x.cid ? x : null; } catch { return null; } }
+/* 끊은 캘린더의 데이터를 서버에서 통째로 (사진 원본까지). 휴대폰에 보관한 것은 용량 때문에 사진이 빠질 수 있어서 */
+async function oldCoupleDb() {
+  const o = lastCouple(); if (!o || !fs) return null;
+  try {
+    const snap = await docsCol(o.cid).get(); if (snap.empty) return null;
+    const m = new Map(); snap.docs.forEach((d) => { const v = d.data(); if (v && typeof v.json === 'string') m.set(d.id, v.json); });
+    const d = unflatten(m); if (o.role === 'b') swapRoles(d);
+    d.notifs = []; d.pokes = []; d.moods = {};
+    return d;
+  } catch { return null; }
+}
 function swapRoles(d) {
   const sw = (r) => (r === 'a' ? 'b' : r === 'b' ? 'a' : r);
   const swapKeys = (o) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [sw(k), v])) : o);
@@ -269,6 +283,7 @@ async function leaveCouple() {
   await fs.collection('couples').doc(c.cid).update({
     members: firebase.firestore.FieldValue.arrayRemove(u.uid),
     [`roles.${u.uid}`]: firebase.firestore.FieldValue.delete(),
+    former: firebase.firestore.FieldValue.arrayUnion(u.uid), // 끊은 뒤에도 예전 데이터(사진)를 읽어 올 수 있게
     endedAt: Date.now(),
   });
   if (st.unsub) st.unsub(); if (st.coupleUnsub) st.coupleUnsub();
@@ -283,6 +298,7 @@ async function partnerLeft() {
   await fs.collection('couples').doc(c.cid).update({
     members: firebase.firestore.FieldValue.arrayRemove(u.uid),
     [`roles.${u.uid}`]: firebase.firestore.FieldValue.delete(),
+    former: firebase.firestore.FieldValue.arrayUnion(u.uid),
   }).catch(() => {});
   setInfo(null);
   sessionStorage.setItem('nneow.leftMsg', '1');
@@ -399,13 +415,29 @@ async function widgetOff() {
   await ref.delete().catch(() => {});
 }
 
+/* ---------- 예전 사진 되찾기: 끊은 캘린더들에서 사진(갤러리)만 지금 캘린더로 옮겨 옴 ---------- */
+async function recoverPhotos(addGallery) {
+  const u = auth && auth.currentUser; if (!u || !fs) throw new Error('먼저 로그인해 주세요');
+  const r = await fetch(`https://us-central1-${CONFIG.projectId}.cloudfunctions.net/recoverOld`, { method: 'POST', headers: { Authorization: 'Bearer ' + (await u.getIdToken()) } });
+  if (!r.ok) throw new Error(r.status === 404 ? '서버를 먼저 배포해 주세요' : '서버 오류 ' + r.status);
+  const { couples } = await r.json(); let added = 0;
+  for (const c of couples || []) {
+    const snap = await docsCol(c.cid).where('col', '==', 'gallery').get();
+    const items = [];
+    snap.docs.forEach((d) => { try { const g = JSON.parse(d.get('json')); g._mine = d.get('by') === u.uid; items.push(g); } catch { /* 무시 */ } });
+    added += addGallery(items);
+  }
+  return { couples: (couples || []).length, added };
+}
+
 window.nneowCloud = {
+  recoverPhotos,
   widgetLink, widgetOff,
   available, start, push, flush, info, signInGoogle, signInAnon, signInEmail, createCouple, joinCouple, changeCode, disconnect,
   addPassword, leaveCouple, setPush,
   get pushOn() { return !!st.push; },
   get pushReady() { return !!VAPID_KEY; },
-  get hasLastDb() { return !!lastDb(); },
+  get hasLastDb() { return !!(lastDb() || lastCouple()); },
   get lastDbCount() { const d = lastDb(); return d ? (d.events || []).length + (d.memos || []).length + (d.gallery || []).length : 0; },
   sameOriginAuth: SAME_ORIGIN_AUTH,
   get hasPassword() { const u = auth && auth.currentUser; return !!(u && (st.pwSet || u.providerData.some((p) => p.providerId === 'password'))); },

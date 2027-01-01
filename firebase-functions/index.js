@@ -92,3 +92,27 @@ exports.widgetImage = functions.runWith({ memory: '512MB' }).https.onRequest(asy
   res.set('Cache-Control', 'private, max-age=600');
   res.type('png').send(png);
 });
+
+/* ---------- 예전 사진 되찾기: 연결을 끊은 예전 캘린더에 내가 올린 기록이 있으면 읽기 권한(former)을 돌려줌 ----------
+ * 앱에서 로그인한 사람의 ID 토큰으로만 부를 수 있고, 그 사람이 실제로 쓰던 캘린더만 열림
+ */
+exports.recoverOld = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  if (req.method === 'OPTIONS') { res.status(204).send(''); return; }
+  let uid;
+  try { uid = (await admin.auth().verifyIdToken(String(req.get('Authorization') || '').replace(/^Bearer /, ''))).uid; }
+  catch { res.status(401).json({ error: 'login' }); return; }
+  const fsA = admin.firestore();
+  const ended = await fsA.collection('couples').where('endedAt', '>', 0).get();
+  const out = [];
+  for (const c of ended.docs) {
+    if ((c.get('members') || []).includes(uid)) continue;
+    const mine = await c.ref.collection('docs').where('by', '==', uid).limit(1).get();
+    if (mine.empty) continue; // 내가 쓰던 캘린더가 아니면 열지 않음
+    await c.ref.update({ former: admin.firestore.FieldValue.arrayUnion(uid) });
+    const photos = await c.ref.collection('docs').where('col', '==', 'gallery').count().get();
+    out.push({ cid: c.id, photos: photos.data().count, endedAt: c.get('endedAt') });
+  }
+  res.json({ couples: out });
+});

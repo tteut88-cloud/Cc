@@ -1386,6 +1386,7 @@ SCREENS.settings = () => `
         <li><button data-act="toggleAccess">상대방 접근 허용<span class="val">${me().allowAccess ? '허용함' : '허용 안 함'}</span><span class="switch ${me().allowAccess ? 'on' : ''}"></span></button></li>
         <li><button data-act="toPair">상대 휴대폰과 연결<span class="val">${cloudLabel()}</span>${ICON.right}</button></li>
         <li><button data-act="toSync">다른 캘린더와 동기화${ICON.right}</button></li>
+        ${CLOUD ? '<li><button data-act="recoverPhotos">예전 사진 되찾기<span class="val">연결을 끊기 전 사진</span>' + ICON.right + '</button></li>' : ''}
         <li><button data-act="widgetSheet">위젯 링크<span class="val">홈 화면 위젯용</span>${ICON.right}</button></li>
         <li><button data-act="editNames">이름<span class="val">${esc(me().name)} · ${esc(you().name)}</span>${ICON.right}</button></li>
         <li><button data-act="toNotifs">알림 설정<span class="val">${Object.values(notifPrefs()).filter(Boolean).length}개 받는 중</span>${ICON.right}</button></li>
@@ -2369,6 +2370,15 @@ const actions = {
   toSync: () => go('sync'),
   toPair: () => go('pair'),
   widgetSheet: () => widgetSheet(),
+  recoverPhotos: () => confirmSheet('예전 사진을 되찾을까요?', '연결을 끊기 전 캘린더에 남아 있는 사진을 지금 갤러리로 가져와요. 이미 있는 사진은 건너뛰어요', '가져오기', async () => {
+    toast('예전 사진을 찾는 중이에요…');
+    try {
+      const r = await window.nneowCloud.recoverPhotos((items) => { let n = 0;
+        items.forEach((g) => { const { _mine, ...x } = g; if (!x.id || db.gallery.some((y) => y.id === x.id)) return; x.owner = _mine ? ME : YOU; db.gallery.push(x); n++; });
+        if (n) save(); return n; });
+      render(); toast(r.added ? `사진 ${r.added}장을 되찾았어요` : r.couples ? '새로 가져올 사진이 없어요' : '예전 캘린더를 찾지 못했어요');
+    } catch (e) { toast('되찾지 못했어요: ' + e.message); }
+  }),
   toNotifs: () => go('notifs'),
   notifPref: (el) => { const k = el.dataset.k; const pr = notifPrefs(); me().notifPrefs = { ...(me().notifPrefs || {}), [k]: !pr[k] }; save(); render(false, true); },
   loginGoogle: () => { S.lastLogin = 'google'; cloudTry(() => C().signInGoogle()); },
