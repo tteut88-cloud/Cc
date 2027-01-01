@@ -26,7 +26,7 @@ const ARRAYS = ['events', 'deadlines', 'memos', 'todos', 'notifs', 'moodLog', 'g
 
 const available = typeof firebase !== 'undefined';
 let auth = null, fs = null, hooks = null;
-const st = { code: '', user: null, unsub: null, coupleUnsub: null, synced: new Map(), timer: null, latest: null, status: 'off', members: 0, error: '', invite: null };
+const st = { code: '', user: null, unsub: null, coupleUnsub: null, synced: new Map(), timer: null, latest: null, status: 'off', members: 0, error: '', invite: null, gone: new Set(), seen: new Set() };
 
 const info = () => { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } };
 const setInfo = (v) => (v ? localStorage.setItem(LS, JSON.stringify({ ...v, pid: CONFIG.projectId })) : localStorage.removeItem(LS));
@@ -93,7 +93,8 @@ async function flush() {
   const now = flatten(st.latest);
   const ops = [];
   now.forEach((json, k) => { if (st.synced.get(k) !== json) ops.push(['set', k, json]); });
-  st.synced.forEach((_, k) => { if (!now.has(k)) ops.push(['del', k]); });
+  // 사진은 내가 직접 지운 것만 서버에서 지움 (동기화가 엇갈려도 사진이 사라지지 않게)
+  st.synced.forEach((_, k) => { if (!now.has(k) && (!k.startsWith('gallery__') || st.gone.has(k))) ops.push(['del', k]); });
   if (!ops.length) return;
   st.synced = now;
   const col = docsCol(c.cid);
@@ -129,6 +130,18 @@ function subscribe(cid) {
     if (st.timer) { st.synced = m; flush(); hooks.onStatus(); return; } // 내 변경을 먼저 보내고, 다음 스냅샷에서 반영
     st.synced = m;
     const cur = flatten(hooks.getDb());
+    // 방금 올린 새 사진이 아직 서버에 없으면(동기화 엇갈림) 버리지 않고 합쳐서 다시 올림.
+    // 상대가 지운 사진이 되살아나지 않게: 서버에서 본 적 없는, 30분 안에 올린 사진만
+    const fresh = [];
+    cur.forEach((v, k) => {
+      if (!k.startsWith('gallery__') || m.has(k) || st.gone.has(k) || st.seen.has(k)) return;
+      try { if (Date.now() - (JSON.parse(v).at || 0) < 30 * 60e3) fresh.push([k, v]); } catch { /* 무시 */ }
+    });
+    m.forEach((_, k) => { if (k.startsWith('gallery__')) st.seen.add(k); });
+    if (fresh.length) {
+      const merged = new Map(m); fresh.forEach(([k, v]) => merged.set(k, v));
+      const d = unflatten(merged); hooks.applyRemote(d); st.latest = d; flush(); hooks.onStatus(); return;
+    }
     let same = cur.size === m.size;
     if (same) for (const [k, v] of m) { if (cur.get(k) !== v) { same = false; break; } }
     if (!same && m.size) hooks.applyRemote(unflatten(m));
@@ -431,6 +444,7 @@ async function recoverPhotos(addGallery) {
 }
 
 window.nneowCloud = {
+  forget: (col, id) => { st.gone.add(`${col}__${id}`); }, // 내가 직접 지운 것
   recoverPhotos,
   widgetLink, widgetOff,
   available, start, push, flush, info, signInGoogle, signInAnon, signInEmail, createCouple, joinCouple, changeCode, disconnect,

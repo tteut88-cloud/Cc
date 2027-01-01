@@ -1880,7 +1880,8 @@ function photoInfoSheet(items, date = todayStr(), onCal = false) {
   actions.phSave = () => {
     const d = $('#ph-date', root).value || date; const cap = $('#ph-cap', root).value.trim();
     const cal = $('#ph-cal', root).classList.contains('on');
-    const base = photosOn(d).length;
+    const had = photosOn(d); const base = had.length;
+    if (cal) had.forEach((g, k) => { if (g.ord !== k) g.ord = k; }); // 먼저 있던 사진이 대표·앞자리를 그대로 지키게
     items.forEach((x, i) => db.gallery.push({ id: uid(), owner: ME, date: d, img: x.img, src: x.src || '', caption: cap, at: Date.now() + i, onCal: cal, ...(cal ? { ord: base + i } : {}) }));
     notify('photo', `${me().name}님이 사진 ${items.length > 1 ? items.length + '장을' : '을'} 올렸어요 (${fmtDate(d)})`);
     save(); closeSheet(); render(); toast(`사진을 올렸어요 · ${you().name}에게도 보여요`);
@@ -1907,7 +1908,7 @@ function photoViewer(g) {
   const gc = $('#g-cal', root); if (gc) gc.onclick = (e) => e.currentTarget.classList.toggle('on');
   actions.gSave = () => { g.caption = $('#g-cap', root).value.trim(); g.date = $('#g-date', root).value || g.date; g.onCal = $('#g-cal', root).classList.contains('on'); save(); closeSheet(); render(); toast('저장했어요'); };
   actions.gAdjust = () => { closeSheet(); cropSheet(g.src || g.img, (img) => { g.img = img; save(); render(); toast('조정했어요'); photoViewer(g); }); };
-  actions.gDelete = () => confirmSheet('이 사진을 삭제할까요?', `${esc(you().name)}의 갤러리에서도 사라져요`, '삭제', () => { db.gallery = db.gallery.filter((x) => x.id !== g.id); save(); render(); }, true);
+  actions.gDelete = () => confirmSheet('이 사진을 삭제할까요?', `${esc(you().name)}의 갤러리에서도 사라져요`, '삭제', () => { db.gallery = db.gallery.filter((x) => x.id !== g.id); if (window.nneowCloud && window.nneowCloud.forget) window.nneowCloud.forget('gallery', g.id); save(); render(); }, true);
   actions.gDay = () => { closeSheet(); const d = parse(g.date); S.month = { y: d.getFullYear(), m: d.getMonth() }; go('day', { sel: g.date, viewPartner: false }); };
   actions.phShare = async () => {
     try {
@@ -2487,7 +2488,7 @@ const actions = {
       <div class="field"><textarea id="pv-memo" rows="4" placeholder="이 사진에 남길 메모">${esc(g.caption || '')}</textarea></div>`, { bind: (sh) => setTimeout(() => $('#pv-memo', sh).focus(), 250) });
     actions.pvMemoSave = () => { g.caption = $('#pv-memo', root).value.trim(); save(); closeSheet(); render(false, true); toast('메모를 넣었어요'); };
   },
-  pvDelete: () => { const g = db.gallery.find((x) => x.id === S.photoId); if (!g) return; confirmSheet('이 사진을 삭제할까요?', `${esc(you().name)}의 갤러리에서도 사라져요`, '삭제', () => { db.gallery = db.gallery.filter((x) => x.id !== g.id); save(); back(); }, true); },
+  pvDelete: () => { const g = db.gallery.find((x) => x.id === S.photoId); if (!g) return; confirmSheet('이 사진을 삭제할까요?', `${esc(you().name)}의 갤러리에서도 사라져요`, '삭제', () => { db.gallery = db.gallery.filter((x) => x.id !== g.id); if (window.nneowCloud && window.nneowCloud.forget) window.nneowCloud.forget('gallery', g.id); save(); back(); }, true); },
   pvShare: async () => {
     const g = db.gallery.find((x) => x.id === S.photoId); if (!g) return;
     try { const blob = await (await fetch(g.src || g.img)).blob(); const file = new File([blob], `nneow-${g.date}.jpg`, { type: 'image/jpeg' });
