@@ -102,6 +102,41 @@
 .rte b{font-weight:900;background:var(--soft)}.rte em{font:700 13px W;font-style:normal;width:auto;padding:0 10px}
 .rte .sep{width:1px;height:18px;background:var(--ln);border-radius:0}
 .doc{margin-top:18px}
+
+/* 메모 편집 v2 (레퍼런스 반영) */
+.md{padding:0}
+.mtop{display:flex;align-items:center;gap:10px;height:64px;padding:0 24px 0 40px;border-bottom:1px solid var(--ln)}
+.crumb{font:600 13px W;color:var(--mu);flex:1}.crumb em{font-style:normal;margin:0 6px;opacity:.5}
+.state{display:flex;align-items:center;gap:6px;font:600 12px W;color:var(--mu);margin-right:6px}.state .dot{width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.vis{display:flex;background:var(--soft);border-radius:var(--r);padding:3px}.vis span{font:700 12px W;padding:7px 12px;border-radius:calc(var(--r) - 3px);color:var(--mu)}.vis .on{background:var(--bg);color:var(--ac);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ib{width:36px;height:36px;border-radius:var(--r);border:1px solid var(--ln);display:grid;place-items:center;font:900 13px W;color:var(--mu)}
+.cta{height:36px;padding:0 16px;border-radius:var(--r);display:flex;align-items:center;gap:8px;font:800 13px W;background:var(--fg);color:var(--bg)}
+.cta.send{background:var(--ac);color:#fff}.cta b{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:12px}
+.doc{padding:34px 40px 0;margin:0;max-width:820px}
+.doc .who{display:flex;align-items:center;gap:10px;font:600 13px W;color:var(--mu);margin-bottom:16px}
+.md .av{width:28px;height:28px;font-size:12px}
+.doc .meta{display:flex;align-items:flex-start;gap:6px;margin:10px 0 18px}.chip{font:600 12px W;color:var(--mu);background:var(--soft);border-radius:var(--rs);padding:5px 10px}.chip.add{background:none;border:1px dashed var(--ln)}
+mark{background:color-mix(in srgb,var(--ac) 22%,transparent);color:inherit;font-weight:800;border-radius:3px;padding:0 2px}
+.selw{position:relative}
+.bubble{position:absolute;left:-10px;bottom:30px;display:flex;align-items:center;gap:2px;background:var(--fg);color:var(--bg);border-radius:var(--r);padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap}
+.bubble>*{width:30px;height:28px;border-radius:var(--rs);display:grid;place-items:center;font:700 14px W;font-style:normal}.bubble b{background:rgba(127,127,127,.3)}
+.bubble .sep{width:1px;height:16px;background:rgba(127,127,127,.5)}
+.sw2{width:16px;height:16px;border-radius:50%;margin:0 4px}.sw2.pk{background:#e0707c}.sw2.bl{background:#5b8def}.sw2.gr{background:#6dbb6d}
+.cur{position:relative}
+.slash{position:absolute;left:22px;top:-4px;width:200px;background:var(--bg);border:1px solid var(--ln);border-radius:var(--r);box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;z-index:3}
+.slash em{font:700 11px W;color:var(--mu);font-style:normal;padding:6px 8px 4px}
+.slash span{display:flex;align-items:center;gap:10px;font:600 13px W;padding:5px 8px;border-radius:var(--rs)}.slash span.on{background:var(--soft)}
+.slash span b{width:24px;height:24px;border-radius:var(--rs);border:1px solid var(--ln);display:grid;place-items:center;font:800 12px W}
+.md{position:relative}
+.mfoot{position:absolute;left:0;right:0;bottom:0;height:44px;border-top:1px solid var(--ln);display:flex;align-items:center;gap:8px;padding:0 40px;font:600 12px W;color:var(--mu)}
+.mfoot .kb{margin-left:auto}kbd{font:700 11px -apple-system,'Segoe UI',sans-serif;border:1px solid var(--ln);border-radius:5px;padding:1px 5px;margin-right:2px}
+.ml .nd{width:7px;height:7px;border-radius:50%;background:var(--ac);margin:7px 0 0 auto;flex:none}
+
+.states{width:1440px;background:#fff;border-radius:14px;padding:28px 36px;display:grid;grid-template-columns:repeat(2,1fr);gap:22px 40px;font-family:W;color:#111}
+.states h5{font:800 14px W;margin-bottom:10px}.states p{font:500 12px/1.5 W;color:#8a8a90;margin-top:8px}
+.row2{display:flex;align-items:center;gap:10px}.row2 .arr{color:#c4c4c8;font:700 14px W}
+.cta.ghost{background:#f4f4f6;color:#8a8a90}.cta.ok{background:#f4f4f6;color:#111}.cta.ok b{background:#111;color:#fff}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff}
 </style></head><body>
 <script>
 const ICON={memo:'<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',table:'<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>',cat:'<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>',gal:'<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',set:'<circle cx="12" cy="12.25" r="8.2"/>',home:'<path d="M12 3.5l8 8-8 8-8-8z"/>'};
@@ -118,22 +153,31 @@ function winMemo(dark){
  <section class="mp"><div class="h1">메모 <span class="paw">${sv(ICON.paw)}</span></div>
   <div class="tabs"><span>버킷</span><span class="on">메모 모음</span><span>교환 메모</span></div>
   <div class="tools"><span><span class="ck"></span>나만 보는 메모</span><div class="vt"><span class="on">☰</span><span>▦</span></div></div>
-  ${L.map(([c,t,sub,on])=>`<div class="ml ${on?'on':''}" style="--c:${c}"><span class="mbar"></span><div><b>${t}</b><span class="s">${sub}</span></div></div>`).join('')}
+  ${L.map(([c,t,sub,on])=>`<div class="ml ${on?'on':''}" style="--c:${c}"><span class="mbar"></span><div><b>${t}</b><span class="s">${sub}</span></div>${on?'<i class="nd"></i>':''}</div>`).join('')}
  </section>
- <main class="md"><div class="who"><span class="av">상</span>상대 · 1월 1일 오전 9:12에 씀<span class="saved">저장됨</span><span class="send">상대에게 보내기<i class="sw on"></i></span></div>
-  <div class="rte"><b>B</b><i>I</i><u>U</u><s>S</s><span class="sep"></span><em>사진</em><em>색</em></div>
+ <main class="md">
+  <div class="mtop">
+   <span class="crumb">메모 모음 <em>/</em> 기념일 데이트 계획</span>
+   <span class="state"><i class="dot"></i>저장 안 된 변경 있음</span>
+   <div class="vis"><span>나만 보기</span><span class="on">함께 보기</span></div>
+   <span class="ib" aria-label="더 보기">···</span>
+   <span class="cta send">보내기 <b>↑</b></span>
+  </div>
   <div class="doc">
+   <div class="who"><span class="av">상</span>상대가 1월 1일 오전 9:12에 씀 · 나도 고칠 수 있어요</div>
    <h3>기념일 데이트 계획 🐾</h3>
-   <p class="meta">1월 9일 (토) · 일정 ‘기념일 데이트’에 연결됨</p>
+   <p class="meta"><span class="chip">1월 9일 (토)</span><span class="chip">일정 · 기념일 데이트</span></p>
    <h4>오전</h4>
    <ul><li>11시 역 앞에서 만나기</li><li>전시 보기 — 예약 번호는 문자로 보냈어</li></ul>
    <h4>점심</h4>
-   <p>브런치 가게 두 군데 중에 고르자. <b>비 오면 실내로</b> 바꾸기.</p>
+   <p>브런치 가게 두 군데 중에 고르자. <span class="selw"><span class="bubble"><b>B</b><i>I</i><u>U</u><s>S</s><span class="sep"></span><span class="sw2 pk"></span><span class="sw2 bl"></span><span class="sw2 gr"></span></span><mark>비 오면 실내로</mark></span> 바꾸기.</p>
    <ul class="chk"><li class="on">브런치 가게 찾아보기</li><li class="on">전시 예약</li><li>꽃 주문하기</li><li>편지 쓰기 (비밀!)</li></ul>
    <h4>저녁</h4>
    <p>한강 피크닉은 <i>날씨 보고</i> 정하기. 돗자리랑 담요는 내가 챙길게.</p>
-   <p class="cur">늦으면 카페에서 기다릴게<span class="caret"></span></p>
+   <p class="cur">/<span class="caret"></span>
+    <span class="slash"><span><b>H</b>소제목</span><span><b>•</b>목록</span><span class="on"><b>☑</b>체크 목록</span><span><b>▣</b>사진</span></span></p>
   </div>
+  <div class="mfoot"><span>글자 412</span><span>·</span><span>마지막 저장 2분 전</span><span class="kb"><kbd>Ctrl</kbd><kbd>S</kbd> 저장 · <kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span></div>
  </main></div>`;}
 function win(dark){
  let cells='';
@@ -167,5 +211,10 @@ function win(dark){
    <div class="blk rt" style="top:530px;height:34px">산책</div>
    <div class="now" style="top:330px"></div></div>
   <div class="add">＋ 새 일정</div></aside></div>`;}
-document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true));
+document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true)+`<p class="cap">저장 · 보내기 버튼 상태</p><div class="states">
+ <div><h5>나만 보기일 때: 저장</h5><div class="row2"><span class="cta ghost">저장</span><span class="arr">→</span><span class="cta">저장</span><span class="arr">→</span><span class="cta"><i class="spin"></i>저장 중</span><span class="arr">→</span><span class="cta ok"><b>✓</b>저장됨</span></div>
+  <p>고친 게 없으면 흐리게, 고치면 검정으로 켜져요. 누르면 그 자리에서 ‘저장됨 ✓’으로 바뀌어요. 쓰는 동안에도 몇 초마다 자동 저장돼요.</p></div>
+ <div><h5>함께 보기일 때: 보내기</h5><div class="row2"><span class="cta send">보내기 <b>↑</b></span><span class="arr">→</span><span class="cta send"><i class="spin"></i>보내는 중</span><span class="arr">→</span><span class="cta ok"><b>✓</b>보냈어요</span></div>
+  <p>저장하면서 상대에게 알림도 가요. 보낸 뒤에 고치면 다시 ‘보내기’가 켜지고, 상대에게는 ‘수정됨’으로 보여요.</p></div>
+</div>`);
 </script></body></html>
