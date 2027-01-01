@@ -579,7 +579,7 @@ SCREENS.weekly = () => {
   return `
   <section class="screen wk-screen">
     ${typeof deskKind === 'function' && deskKind()
-      ? topbar(`WEEKLY<span class="wk-range"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`, '<button class="dk-cta" data-act="newEvent">＋ 새 일정</button>', '이번 주')
+      ? topbar(`WEEKLY<span class="wk-range"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`, '<button class="dk-plus" data-act="newEvent" aria-label="새 일정">＋</button>', '이번 주')
       : topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
     <div class="wk-grid wk-head"><span></span>${head}</div>
     <div class="wk-grid wk-adrow"><span class="wk-catcell"></span>${ad}</div>
@@ -773,7 +773,7 @@ SCREENS.routine = () => {
     </button>`).join('');
   return `
   <section class="screen">
-    ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`, '고정한 날부터')}
+    ${topbar('ROUTINE', (WIDE.matches ? '<button class="dk-plus" data-act="rtAdd" aria-label="루틴 추가">＋</button>' : `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`), '고정한 날부터')}
     <div class="scroll rt-screen">
       ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div></div>
       <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
