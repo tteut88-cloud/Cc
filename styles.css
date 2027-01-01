@@ -1478,3 +1478,35 @@ html.desk #app { max-width: none; border: 0; }
 .dk-ttm-text { font-size: 14px; }
 .dk-m .cell.dk-sel { box-shadow: none; background: var(--soft); }
 .dk .tt-b.dk-pick { box-shadow: none; filter: brightness(.9) saturate(1.6); }
+
+/* ===== v74 노트북 메모: 캔버스 시안 그대로 ===== */
+/* 왼쪽: 작은 글씨 '우리 둘의' + 메모 🐾, 오른쪽 끝 ＋ */
+.dk-memo .dk-l .topbar h1 { flex: none; display: flex; flex-direction: column; }
+.dk-memo .dk-l .topbar h1::before { content: "우리 둘의"; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--muted); letter-spacing: 0; margin-bottom: 2px; }
+.dk-memo .dk-l .topbar > div { flex: 1; display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
+.dk-memo .dk-l .poke-finger { width: 32px; height: 32px; }
+.dk-plus { all: unset; cursor: pointer; margin-left: auto; width: 40px; height: 40px; border-radius: 12px; background: var(--fg); color: var(--bg); display: grid; place-items: center; }
+.dk-plus .ico, .dk-plus svg { width: 20px; height: 20px; stroke: currentColor; }
+.dk-memo .dk-l .memo-tabs { margin: 12px 24px 0; }
+.dk-memo .dk-l .memo-tabs button { font-size: 13px; padding: 10px 0; }
+.dk-memo .dk-l .memo-tools { padding: 10px 24px 0; }
+.dk-memo .dk-l .memo-tools .viewtog, .dk-memo .dk-l .fab { display: none; }
+.dk-memo .dk-l .chkline { font-size: 12px; color: var(--muted); }
+.dk-memo .dk-l .screen > .scroll, .dk-memo .dk-l #memo-scroll { padding-top: 12px; }
+.dk-memo .dk-l .memo-list { padding: 0 24px; gap: 12px; }
+.dk-memo .dk-l .ml-item { padding: 12px 14px; gap: 12px; border-radius: 12px; background: var(--bg); }
+.dk-memo .dk-l .ml-bar { border-radius: 2px; }
+.dk-memo .dk-l .ml-text { font-size: 13px; font-weight: 700; line-height: 1.35; -webkit-line-clamp: 2; }
+.dk-memo .dk-l .ml-sub { font-size: 11px; margin-top: 3px; }
+.dk-memo .dk-l .dk-on .ml-item, .dk-memo .dk-l .ml-item.dk-on { background: var(--soft); }
+.dk-memo .dk-l .dk-on { background: none; }
+/* 오른쪽 문서: 큰 제목 = 메모 첫 줄 */
+.dk-act { display: flex; align-items: center; gap: 10px; }
+.dk-title { all: unset; display: block; width: 100%; margin-top: 2px; font-size: 28px; font-weight: 900; line-height: 34px; letter-spacing: -.5px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-title::placeholder { color: var(--muted); opacity: .6; }
+.dk-top .dk-head { flex: 1; min-width: 0; }
+.dk-top .dk-sp { display: none; }
+.dk-cta.send { color: #111111; }
+.dk-text::first-line { font-size: inherit; font-weight: inherit; line-height: inherit; }
+.dk-body { padding: 28px 28px 40px; }
+.dk-text { font-size: 15px; line-height: 1.75; min-height: 40vh; }

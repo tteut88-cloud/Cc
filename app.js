@@ -1218,8 +1218,8 @@ function memoPadHTML() {
     </div>`;
 }
 SCREENS.memo = () => `
-  <section class="screen">
-    ${topbar('메모', `<button class="poke-finger" data-act="poke" aria-label="콕 찌르기">${ICON.paw}</button>`)}
+  <section class="screen memo-screen">
+    ${topbar('메모', `<button class="poke-finger" data-act="poke" aria-label="콕 찌르기">${ICON.paw}</button>${typeof deskKind === 'function' && deskKind() === 'memo' ? `<button class="dk-plus" data-act="${S.memoTab === 'bucket' ? 'bucketNew' : 'composeMemo'}" aria-label="새로 쓰기">${ICON.plus}</button>` : ''}`)}
     <div class="memo-tabs three">${[['bucket', '버킷'], ['all', '메모 모음'], ['swap', '교환 메모']].map(([k, l]) => `<button data-act="memoTab" data-v="${k}" class="${(['bucket', 'swap'].includes(S.memoTab) ? S.memoTab : 'all') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${S.memoTab === 'swap' ? swapMemoHTML() : S.memoTab === 'bucket' ? bucketHTML() : memoAllHTML()}
   </section>`;
@@ -2926,7 +2926,9 @@ function deskRender(kind, scrollTop) {
     return;
   }
   if (S.screen === 'memoView') { S.screen = 'memo'; history.replaceState({ screen: 'memo', memoId: S.memoId }, ''); }
+  const mv = S.memoView; S.memoView = 'list'; // 노트북은 목록으로만
   app.innerHTML = `<div class="dk dk-memo">${deskRail('memo')}<aside class="dk-l">${SCREENS.memo()}</aside><main class="dk-m">${deskDoc()}</main></div>`;
+  S.memoView = mv;
   after.memo && after.memo(scrollTop);
   if (S.memoId) $$(`.dk-l [data-id="${S.memoId}"]`).forEach((n) => n.classList.add('dk-on'));
   bindDeskDoc();
@@ -2942,13 +2944,15 @@ function deskDoc() {
     : `<button class="dk-cta" data-act="dkSave" ${dkDirty ? '' : 'disabled'}>${dkDirty ? '저장' : '<b>✓</b>저장됨'}</button>`) : '';
   const words = (m.text || '').replace(/\s/g, '').length;
   return `<div class="dk-doc">
-    <div class="dk-top"><div class="dk-head"><span>${esc(whoName(m.owner))} · ${fmtDate(ymd(new Date(m.createdAt)))} ${clockLabel(m.createdAt)}${m.editedAt ? ' · 수정됨' : ''}</span><b>${S.memoPrivate ? '나만 보는 메모' : '메모 모음'}</b></div><span class="dk-sp"></span>${state}
+    <div class="dk-top"><div class="dk-head"><span>${S.memoPrivate ? '나만 보는 메모' : '메모 모음'} · ${esc(whoName(m.owner))} · ${fmtDate(ymd(new Date(m.createdAt)))} ${clockLabel(m.createdAt)}${m.editedAt ? ' · 수정됨' : ''}</span>
+      ${mine ? `<input id="dk-title" class="dk-title" value="${esc(dkSplit(m).title)}" placeholder="제목" autocomplete="off" />` : `<b>${esc(dkSplit(m).title) || '사진'}</b>`}</div><span class="dk-sp"></span>
+      <div class="dk-act">${state}
       ${mine ? `<div class="dk-vis"><button data-act="dkVis" data-v="0" class="${share ? '' : 'on'}">나만 보기</button><button data-act="dkVis" data-v="1" class="${share ? 'on' : ''}">함께 보기</button></div>` : ''}
-      ${mine ? `<button class="dk-ib" data-act="dkMore" aria-label="더 보기">···</button>` : ''}${btn}</div>
+      ${mine ? `<button class="dk-ib" data-act="dkMore" aria-label="더 보기">···</button>` : ''}${btn}</div></div>
     ${mine ? `<div class="dk-tb" id="dk-tb">${[['bold', '<b>B</b>', '굵게'], ['italic', '<i>I</i>', '기울임'], ['underline', '<u>U</u>', '밑줄'], ['strikeThrough', '<s>S</s>', '가로선']].map(([c, l, a]) => `<button data-cmd="${c}" aria-label="${a}">${l}</button>`).join('')}<span class="sep"></span>${DK_COLORS.map((c) => `<button data-color="${c}" style="--c:${c}" aria-label="글자 색"></button>`).join('')}<span class="sep"></span>${[['h', '소제목'], ['ul', '• 목록'], ['chk', '☐ 체크'], ['hr', '— 구분선']].map(([k, l]) => `<button class="wd" data-ins="${k}">${l}</button>`).join('')}<span class="dk-tbh">글자를 고르고 누르세요</span></div>` : ''}
     <div class="dk-body">
       ${m.image ? `<img class="dk-img" src="${m.image}" alt="" />` : ''}
-      ${mine ? `<div id="dk-edit" class="rte dk-text" contenteditable="true" data-ph="첫 줄은 제목이 돼요">${memoHTML(m)}</div>` : `<div class="dk-text you">${memoHTML(m)}</div>`}
+      ${mine ? `<div id="dk-edit" class="rte dk-text" contenteditable="true" data-ph="내용을 적어 보세요">${dkSplit(m).body}</div>` : `<div class="dk-text you">${dkSplit(m).body}</div>`}
       ${(m.comments || []).length ? `<div class="mv-comments">${commentsHTML(m)}</div>` : ''}
     </div>
     <div class="dk-foot"><span id="dk-count">글자 ${words}</span><span>·</span><span>${dkSavedAt ? '마지막 저장 ' + ago(dkSavedAt) : m.editedAt ? '마지막 저장 ' + ago(m.editedAt) : ''}</span>
@@ -2956,9 +2960,29 @@ function deskDoc() {
   </div>`;
 }
 const DK_COLORS = ['#111111', '#e0707c', '#5b8def', '#3fa45b'];
+function dkSplit(m) {
+  const title = (m.text || '').split('\n')[0];
+  const d = document.createElement('div'); d.innerHTML = memoHTML(m);
+  // 맨 앞 글자 덩어리 한 줄을 빼면 본문
+  while (d.firstChild) {
+    const n = d.firstChild;
+    if (n.nodeType === 1 && n.tagName === 'BR') { n.remove(); break; }
+    if (n.nodeType === 1 && /^(DIV|P|H1|H2|H3|UL|OL|LI|HR)$/.test(n.tagName)) { if (n.textContent.trim() && n.textContent.trim() === title.trim()) n.remove(); break; }
+    if (n.nodeType === 3 && n.data.includes('\n')) { n.data = n.data.slice(n.data.indexOf('\n') + 1); break; }
+    n.remove();
+  }
+  return { title, body: d.innerHTML };
+}
+function dkRead() { // 제목 칸 + 본문 칸 → 메모 글자와 서식
+  const ti = $('#dk-title'); const t = $('#dk-edit'); if (!t) return null;
+  const title = (ti ? ti.value : '').trim(); const bodyText = t.innerText.replace(/\s+$/, ''); const bodyHTML = cleanHTML(t.innerHTML);
+  const text = [title, bodyText].filter((x, i) => i === 0 || x.trim()).join('\n').trim();
+  const html = bodyText.trim() ? `${esc(title)}<br>${bodyHTML}` : esc(title);
+  return { text, html, title };
+}
 function dkCommit(send) {
-  const m = db.memos.find((x) => x.id === S.memoId); const t = $('#dk-edit'); if (!m || !t) return;
-  const v = t.innerText.trim(); const html = cleanHTML(t.innerHTML);
+  const m = db.memos.find((x) => x.id === S.memoId); const r = dkRead(); if (!m || !r) return;
+  const v = r.text; const html = r.html;
   if (!v && !m.image) { toast('메모를 입력해 주세요'); return; }
   const changed = v !== m.text || html !== (m.html || '');
   if (changed) { m.text = v; m.html = html; m.editedAt = Date.now(); }
@@ -2969,15 +2993,24 @@ function dkCommit(send) {
 function bindDeskDoc() {
   const ed = $('#dk-edit'); if (!ed) return;
   try { document.execCommand('styleWithCSS', false, false); } catch { /* 무시 */ }
-  const top = () => { const b = $('.dk-top'); if (!b) return; const tmp = document.createElement('div'); tmp.innerHTML = deskDoc(); const nb = tmp.querySelector('.dk-top'); if (nb) b.replaceWith(nb); };
+  const top = () => { const b = $('.dk-act'); if (!b) return; const tmp = document.createElement('div'); tmp.innerHTML = deskDoc(); const nb = tmp.querySelector('.dk-act'); if (nb) b.replaceWith(nb); };
+  const ti = $('#dk-title');
+  if (ti) {
+    ti.addEventListener('input', () => ed.dispatchEvent(new Event('input')));
+    ti.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ed.focus(); }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); actions.dkSave($('.dk-act .dk-cta') || {}); }
+    });
+  }
   ed.addEventListener('input', () => {
     if (!dkDirty) { dkDirty = true; top(); }
-    const c = $('#dk-count'); if (c) c.textContent = '글자 ' + ed.innerText.replace(/\s/g, '').length;
+    const c = $('#dk-count'); if (c) c.textContent = '글자 ' + ((ti ? ti.value : '') + ed.innerText).replace(/\s/g, '').length;
     clearTimeout(dkTimer); dkTimer = setTimeout(() => { const m = db.memos.find((x) => x.id === S.memoId); if (m && !m.toPartner) { dkCommit(false); top(); } }, 3000); // 나만 보는 메모는 알아서 저장
   });
   ed.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); actions.dkSave($('.dk-top .dk-cta') || {}); }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); actions.dkSave($('.dk-act .dk-cta') || {}); }
     if (mod && e.key === 'Enter') { e.preventDefault(); actions.dkSave({ dataset: { send: '1' } }); }
   });
   // 체크 목록: ☐ / ☑ 누르면 바뀜
@@ -3032,7 +3065,7 @@ Object.assign(actions, {
   dkVis: (el) => {
     const m = db.memos.find((x) => x.id === S.memoId); if (!m || m.owner !== ME) return;
     const v = el.dataset.v === '1'; if (m.toPartner === v) return;
-    if ($('#dk-edit')) { const t = $('#dk-edit'); m.text = t.innerText.trim(); m.html = cleanHTML(t.innerHTML); }
+    const r = dkRead(); if (r) { m.text = r.text; m.html = r.html; }
     m.toPartner = v; dkDirty = v; save(); render(false, true); // 함께 보기로 바꾸면 '보내기'를 눌러야 알림이 감
   },
   dkMore: () => { const m = db.memos.find((x) => x.id === S.memoId); if (m) memoMenu(m); },
