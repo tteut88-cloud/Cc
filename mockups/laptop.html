@@ -137,6 +137,39 @@ mark{background:color-mix(in srgb,var(--ac) 22%,transparent);color:inherit;font-
 .row2{display:flex;align-items:center;gap:10px}.row2 .arr{color:#c4c4c8;font:700 14px W}
 .cta.ghost{background:#f4f4f6;color:#8a8a90}.cta.ok{background:#f4f4f6;color:#111}.cta.ok b{background:#111;color:#fff}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff}
+
+/* 타임테이블 · 갤러리 · 설정 */
+.win.t3{grid-template-columns:76px 320px 1fr}
+.pane{border-right:1px solid var(--ln);padding:30px 24px;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+.main{display:flex;flex-direction:column;min-height:0;min-width:0;padding:26px 28px 20px}
+.big{font:900 46px W;letter-spacing:-1px}.big small{font:800 20px W;color:var(--mu);margin-left:2px}
+.rt-it{padding:12px 0;border-bottom:1px solid var(--ln)}.rt-it:last-child{border:0}
+.rt-it .t{display:flex;justify-content:space-between;font:700 15px W}.rt-it .t span{font:800 14px W}
+.rt-it .m{font:500 12px W;color:var(--mu);margin:3px 0 8px}
+.pb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.pb i{display:block;height:100%;background:#a3a3a8;border-radius:3px}
+.wk{flex:1;display:grid;grid-template-columns:52px repeat(7,1fr);min-height:0;position:relative;margin-top:14px;border-top:1px solid var(--ln)}
+.wk .hd{font:700 13px W;text-align:center;padding:10px 0;border-bottom:1px solid var(--ln)}.wk .hd.sun{color:var(--sun)}.wk .hd.td span{background:var(--ac);color:#fff;border-radius:var(--rs);padding:2px 8px}
+.wk .tm{font:600 11px W;color:var(--mu);height:52px;padding-top:4px;border-bottom:1px solid var(--ln)}
+.wk .cl{border-left:1px solid var(--ln);border-bottom:1px solid var(--ln);height:52px}
+.wk .pm{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.ev{position:absolute;border-radius:var(--rs);padding:5px 8px;font:700 12px W;overflow:hidden}.ev i{display:block;font:500 11px W;font-style:normal;opacity:.75}
+.gtop{display:flex;align-items:center;gap:12px}.gtop h2{font:900 30px W;letter-spacing:-.5px;flex:1}
+.gsec{font:800 13px W;color:var(--mu);margin:18px 0 10px}
+.gg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ph{aspect-ratio:1;border-radius:var(--r);position:relative;overflow:hidden}.ph.on{box-shadow:0 0 0 3px var(--ac)}
+.ph b{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font:800 10px W;display:grid;place-items:center}
+.gside{border-left:1px solid var(--ln);padding:26px 24px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.gside .pv{aspect-ratio:4/5;border-radius:var(--r)}
+.kv{display:flex;justify-content:space-between;font:600 13px W;padding:8px 0;border-bottom:1px solid var(--ln)}.kv span{color:var(--mu)}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}.mini span{aspect-ratio:1;border-radius:var(--rs);font:700 11px W;display:grid;place-items:center;color:var(--mu);background-size:cover}
+.mini span.p{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.mini span.td{box-shadow:inset 0 0 0 2px var(--ac);color:var(--ac)}
+.snav{display:flex;flex-direction:column;gap:2px;margin-top:14px}.snav span{font:600 15px W;padding:11px 12px;border-radius:var(--r);display:flex;justify-content:space-between}.snav span.on{background:var(--soft);font-weight:800}.snav span em{font:500 12px W;color:var(--mu);font-style:normal}
+.sgrp{font:800 12px W;color:var(--mu);margin:18px 12px 4px}
+.card{border:1px solid var(--ln);border-radius:var(--r);padding:6px 20px;margin-top:16px;max-width:720px}
+.srow{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--ln);font:600 15px W}.srow:last-child{border:0}.srow .sp{flex:1}.srow small{display:block;font:500 12px W;color:var(--mu);margin-top:2px}
+.dotc{width:26px;height:26px;border-radius:50%}
+.btn2{font:700 13px W;padding:8px 14px;border-radius:var(--r);border:1px solid var(--ln)}
+.sh{font:900 30px W;letter-spacing:-.5px}.shs{font:500 14px W;color:var(--mu);margin-top:6px}
 </style></head><body>
 <script>
 const ICON={memo:'<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',table:'<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>',cat:'<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>',gal:'<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',set:'<circle cx="12" cy="12.25" r="8.2"/>',home:'<path d="M12 3.5l8 8-8 8-8-8z"/>'};
@@ -179,6 +212,63 @@ function winMemo(dark){
   </div>
   <div class="mfoot"><span>글자 412</span><span>·</span><span>마지막 저장 2분 전</span><span class="kb"><kbd>Ctrl</kbd><kbd>S</kbd> 저장 · <kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span></div>
  </main></div>`;}
+
+const G=['linear-gradient(135deg,#f6d8c4,#e8b9c8)','linear-gradient(135deg,#cfe3f6,#a9c4ea)','linear-gradient(135deg,#d9efd3,#a8d3a0)','linear-gradient(135deg,#fbe7b5,#f2c27a)','linear-gradient(135deg,#e4d6f3,#c2a9e6)','linear-gradient(135deg,#f8d0d6,#ee9fae)','linear-gradient(135deg,#d3ecec,#8ccfd0)','linear-gradient(135deg,#efe3d3,#d4b896)'];
+function winTT(dark){
+ const R=[['기상 스트레칭','매일 · 오전 7:00 – 7:30',92],['영양제','매일 · 오후 1:00 – 1:10',81],['산책','평일 · 오후 4:20 – 5:00',57],['독서','매일 · 오후 10:00 – 10:50',44],['일기','매일 · 오후 11:30 – 12:00',67]];
+ const days=['27 일','28 월','29 화','30 수','31 목','1 금','2 토'];
+ let cells='<div class="hd"></div>'+days.map((d,i)=>`<div class="hd ${i===0?'sun':''} ${i===5?'td':''}"><span>${d}</span></div>`).join('');
+ for(let h=7;h<=21;h++){cells+=`<div class="tm">${h<12?'오전 '+h:h===12?'오후 12':'오후 '+(h-12)}</div>`+Array(7).fill(`<div class="cl ${h>=12?'pm':''}"></div>`).join('');}
+ const X=(c)=>`calc(52px + (100% - 52px) / 7 * ${c} + 3px)`, W='calc((100% - 52px) / 7 - 6px)', Y=(h)=>`${41+(h-7)*52+1}px`, H=(m)=>`${m/60*52-2}px`;
+ const ev=(c,h,m,cls,t,sub)=>`<div class="ev ${cls}" style="left:${X(c)};width:${W};top:${Y(h)};height:${H(m)}">${t}${sub?`<i>${sub}</i>`:''}</div>`;
+ const evs=[0,1,2,3,4,5,6].map(c=>ev(c,7,30,'rt '+(c<5?'done':''),'기상 스트레칭')).join('')+
+  ev(1,9,90,'pk','팀 회의','오전 9:00')+ev(2,12,60,'or','점심 약속','오후 12:00')+ev(3,14,40,'bl','보고서','오후 2:00')+ev(5,14,60,'pk','★ 팀 회의','오후 2:00')+ev(5,19,120,'bl','저녁 약속','오후 7:00')+ev(4,16.33,40,'rt done','산책')+ev(6,11,120,'gr','기념일 준비','오전 11:00');
+ return `<div class="win t3 ${dark?'dark':''}">${rail('table')}
+ <section class="pane"><div class="date">고정한 날부터</div><div class="h1">ROUTINE</div>
+  <div style="margin:14px 0 6px;display:flex;align-items:baseline;gap:10px"><span class="big">74<small>%</small></span><span class="date">전체 수행률</span></div><div class="hr" style="margin:6px 0"></div>
+  ${R.map(([t,m,p])=>`<div class="rt-it"><div class="t">${t}<span>${p}%</span></div><div class="m">${m}</div><div class="pb"><i style="width:${p}%"></i></div></div>`).join('')}
+  <div class="sec">루틴 색</div><div style="display:flex;gap:8px;margin-top:8px">${['#3fb68b','#5b8def','#e0707c','#f5a94a','#9b7be0'].map((c,i)=>`<span class="dotc" style="background:${c};${i===0?'box-shadow:0 0 0 2px var(--bg),0 0 0 4px '+c:''}"></span>`).join('')}</div>
+ </section>
+ <main class="main"><div class="top"><button class="nav">‹</button><h2>12월 27일 – 1월 2일</h2><button class="nav">›</button><div class="sp"></div><div class="seg"><span>하루</span><span class="on">일주일</span></div><span class="cta" style="margin-left:6px">＋ 새 일정</span></div>
+  <div class="wk">${cells}${evs}<div class="now" style="left:calc(52px + (100% - 52px) / 7 * 5);right:calc((100% - 52px) / 7);top:${41+(15.2-7)*52}px"></div></div></main></div>`;}
+function winGal(dark){
+ const ph=(k,on,w)=>`<div class="ph ${on?'on':''}" style="background:${G[k%8]}">${w?`<b>${w}</b>`:''}</div>`;
+ const mini=Array.from({length:35},(_,i)=>{const d=i-4;if(d<1||d>31)return '<span></span>';const p=[1,3,9,10,14,20,23,24].includes(d);return `<span class="${p?'p':''} ${d===1?'td':''}" style="${p?'background-image:'+G[d%8]:''}">${d}</span>`;}).join('');
+ return `<div class="win ${dark?'dark':''}" style="grid-template-columns:76px 300px 1fr 360px">${rail('gal')}
+ <section class="pane"><div class="date">우리 둘의</div><div class="h1">갤러리</div>
+  <div class="top" style="margin-top:14px"><button class="nav" style="width:28px;height:28px;font-size:16px">‹</button><b style="font:900 17px W;flex:1;text-align:center">2027년 1월</b><button class="nav" style="width:28px;height:28px;font-size:16px">›</button></div>
+  <div class="mini" style="margin-top:12px">${'일월화수목금토'.split('').map((x,i)=>`<span style="height:auto;aspect-ratio:auto;${i===0?'color:var(--sun)':''}">${x}</span>`).join('')}${mini}</div>
+  <div class="sec">교환 메모</div>
+  <div class="memo"><em>1월 1일 · 나</em>새해 첫 사진! 올해도 잘 부탁해 🐾</div>
+  <div class="memo"><em>12월 24일 · 상대</em>이브 데이트 사진 정리했어</div>
+ </section>
+ <main class="main"><div class="gtop"><h2>사진</h2><div class="seg"><span class="on">전체</span><span>내가 올린</span><span>상대가 올린</span></div><span class="cta">＋ 사진 올리기</span></div>
+  <div class="gsec">1월 1일 (금) · 신정</div><div class="gg">${ph(0,1,'나')}${ph(1,0,'나')}${ph(5,0,'상')}</div>
+  <div class="gsec">12월 24일 (목) · 이브 데이트</div><div class="gg">${ph(2,0,'상')}${ph(3,0,'상')}${ph(4,0,'나')}${ph(6,0,'나')}${ph(7,0,'상')}</div>
+  <div class="gsec">12월 20일 (일)</div><div class="gg">${ph(5,0,'나')}${ph(1,0,'상')}</div></main>
+ <aside class="gside"><div class="pv" style="background:${G[0]}"></div>
+  <div><div style="font:800 18px W">1월 1일 (금)</div><div class="date" style="margin-top:2px">새해 첫 해돋이</div></div>
+  <div><div class="kv">올린 사람<span>나</span></div><div class="kv">올린 시간<span>오전 7:42</span></div><div class="kv">달력에 붙이기<span style="color:var(--ac)">대표 사진</span></div></div>
+  <div class="cm" style="margin-top:4px"><span class="av" style="width:28px;height:28px;border-radius:var(--r);display:grid;place-items:center;font:800 12px W;background:#fde3e7;color:#a8323f;flex:none">상</span><div><i>상대 · 오전 8:10</i>추웠는데 예쁘다!</div></div>
+  <div class="inp"><span>댓글 남기기…</span><b>남기기</b></div></aside></div>`;}
+function winSet(dark){
+ return `<div class="win t3 ${dark?'dark':''}">${rail('set')}
+ <section class="pane"><div class="date">nneow</div><div class="h1">설정</div>
+  <div class="snav"><div class="sgrp">우리</div><span class="on">내 정보<em>나</em></span><span>상대와 연결<em>연결됨</em></span><span>색<em></em></span>
+   <div class="sgrp">알림 · 위젯</div><span>알림</span><span>위젯 링크</span>
+   <div class="sgrp">사진 · 데이터</div><span>예전 사진 되찾기</span><span>백업</span></div>
+ </section>
+ <main class="main" style="padding:34px 40px"><div class="sh">내 정보</div><div class="shs">상대에게 보이는 내 이름과 색이에요</div>
+  <div class="card">
+   <div class="srow"><span class="dk-av" style="width:44px;height:44px;border-radius:var(--r);display:grid;place-items:center;font:900 16px W;background:#dde8fb;color:#2f5fb3">나</span><div class="sp">이름<small>LIST와 메모에 보여요</small></div><span class="btn2">나</span></div>
+   <div class="srow"><div class="sp">내 일정 색</div>${['#e0707c','#f5a94a','#6dbb6d','#5b8def'].map((c,i)=>`<span class="dotc" style="background:${c};${i===0?'box-shadow:0 0 0 2px var(--bg),0 0 0 4px '+c:''}"></span>`).join('')}</div>
+   <div class="srow"><div class="sp">함께 하는 일정 색<small>둘 다 보는 일정</small></div><span class="dotc" style="background:#5b8def;box-shadow:0 0 0 2px var(--bg),0 0 0 4px #5b8def"></span></div>
+   <div class="srow"><div class="sp">화면<small>밝은 화면 · 어두운 화면</small></div><div class="seg"><span>밝게</span><span>어둡게</span><span class="on">자동</span></div></div>
+   <div class="srow"><div class="sp">글자 크기</div><div class="seg"><span>작게</span><span class="on">보통</span><span>크게</span></div></div>
+  </div>
+  <div class="card"><div class="srow"><div class="sp">상대에게 내 캘린더 보이기<small>상대가 내 일정에 메모·스티커를 남길 수 있어요</small></div><i class="sw on"></i></div>
+   <div class="srow"><div class="sp">연결 끊기<small>지금까지의 일정·사진은 남아 있어요</small></div><span class="btn2" style="color:var(--sun)">끊기</span></div></div>
+ </main></div>`;}
 function win(dark){
  let cells='';
  for(let i=0;i<35;i++){const d=i-4;const out=d<1||d>31;const num=out?(d<1?27+d+4-1:d-31):d;const sun=i%7===0;
@@ -211,5 +301,5 @@ function win(dark){
    <div class="blk rt" style="top:530px;height:34px">산책</div>
    <div class="now" style="top:330px"></div></div>
   <div class="add">＋ 새 일정</div></aside></div>`;}
-document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true));
+document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true)+'<p class="cap">타임테이블 · 루틴</p>'+winTT(false)+'<p class="cap">갤러리</p>'+winGal(false)+'<p class="cap">설정</p>'+winSet(false)+'<p class="cap">타임테이블 · 어두운 화면</p>'+winTT(true)+'<p class="cap">갤러리 · 어두운 화면</p>'+winGal(true)+'<p class="cap">설정 · 어두운 화면</p>'+winSet(true));
 </script></body></html>
