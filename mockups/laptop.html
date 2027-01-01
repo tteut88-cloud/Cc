@@ -1,0 +1,106 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>nneow 노트북 시안</title>
+<style>
+@font-face{font-family:W;src:url(../assets/fonts/WantedSansVariable.woff2) format("woff2-variations");font-weight:400 1000}
+:root{--bg:#fff;--soft:#f4f4f6;--fg:#111;--mu:#8a8a90;--ln:#ececef;--ac:#ff6f9c;--acs:#ffe8f0;--sun:#e0352b;--blue:#3d7be0}
+.dark{--bg:#111113;--soft:#232327;--fg:#f4f4f5;--mu:#8e8e95;--ln:#2a2a2f;--acs:#4a2633}
+*{box-sizing:border-box;margin:0}body{font-family:W,sans-serif;background:#e9e6e1;padding:36px;color:var(--fg)}
+.cap{font:700 15px W;color:#555;margin:0 0 12px 4px}
+.win{color:var(--fg);width:1440px;height:900px;background:var(--bg);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:76px 300px 1fr 360px;box-shadow:0 20px 60px rgba(0,0,0,.18);margin-bottom:40px}
+/* 왼쪽 세로 바: 휴대폰 아래 바 5개를 세로로 */
+.rail{border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;padding:22px 0;gap:10px}
+.rail .logo{width:40px;height:40px;border-radius:12px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:900 15px W;margin-bottom:18px}
+.rail button{all:unset;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--fg);position:relative}
+.rail button.on{background:var(--soft)}.rail svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.rail .f{fill:currentColor}.rail .sp{flex:1}
+.rail .badge{position:absolute;top:6px;right:6px;background:var(--ac);color:#fff;font:800 10px W;border-radius:9px;padding:1px 5px}
+/* LIST 패널 */
+.list{border-right:1px solid var(--ln);padding:34px 26px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.date{font:600 14px W;color:var(--mu)}.h1{font:900 38px W;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.h1 small{font:700 15px W;color:var(--mu)}
+.hr{height:1px;background:var(--ln);margin:14px 0 8px}
+.it{display:flex;align-items:center;gap:12px;padding:11px 0}
+.ck{width:24px;height:24px;border-radius:7px;border:2px solid #dcdce0;flex:none;display:grid;place-items:center}
+.ck.on{background:var(--fg);border-color:var(--fg)}.ck.on::after{content:"";width:9px;height:5px;border:2.4px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.it b{font:600 16px W;flex:1}.it.done b{color:var(--mu);text-decoration:line-through}
+.it i{font:500 12px W;color:var(--mu);font-style:normal}
+.tag{font:700 11px W;color:var(--ac);background:var(--acs);border-radius:10px;padding:2px 8px}
+.star{color:#f5b301;margin-right:2px}
+.sec{font:800 12px W;color:var(--mu);letter-spacing:.5px;margin-top:22px}
+.memo{background:var(--soft);border-radius:14px;padding:14px 16px;font:500 14px/1.5 W;margin-top:8px}
+.memo em{display:block;font:700 11px W;color:var(--mu);font-style:normal;margin-bottom:4px}
+.cat{margin-top:auto;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:16px}
+.cat img{width:46px;height:46px}.dark .cat img{filter:invert(1)}.cat b{font:700 14px W;display:block}.cat span{font:500 12px W;color:var(--mu)}
+/* 가운데 큰 달력 */
+.cal{display:flex;flex-direction:column;padding:26px 28px 20px;min-width:0}
+.top{display:flex;align-items:center;gap:14px}.top h2{font:900 30px W;letter-spacing:-.5px}
+.nav{all:unset;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:700 20px W;color:var(--fg);border:1px solid var(--ln)}
+.top .sp{flex:1}.seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg span{font:700 13px W;padding:7px 14px;border-radius:9px;color:var(--mu)}.seg .on{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.srch{width:220px;height:36px;border-radius:11px;background:var(--soft);display:flex;align-items:center;padding:0 12px;font:500 13px W;color:var(--mu)}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);margin-top:18px;border-bottom:1px solid var(--ln)}
+.wd span{font:700 13px W;color:var(--mu);padding:0 10px 10px}.wd span:first-child{color:var(--sun)}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr)}
+.c{border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:8px 6px;position:relative;min-width:0;text-align:center}.c .ch{text-align:center}.c.wide{overflow:visible;z-index:2}
+.c:nth-child(7n){border-right:0}.n{font:700 16px W;padding:3px 8px;display:inline-block;margin-bottom:2px}
+.c.sun .n{color:var(--sun)}.c.out .n{opacity:.3}
+.c.today .n{background:var(--ac);color:#fff;border-radius:10px}
+.c.sel{background:color-mix(in srgb,var(--ac) 6%,transparent);box-shadow:inset 0 0 0 2px var(--ac)}
+.ch{font:700 12px W;border-radius:7px;padding:3px 8px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.pk{background:#fde3e7;color:#a8323f}.or{background:#fdebd3;color:#95561a}.bl{background:#dde8fb;color:#2f5fb3}.gr{background:#def2de;color:#2f6e2f}
+.dark .pk{background:#4a2a30;color:#f3a6b0}.dark .or{background:#4a3520;color:#f1c28a}.dark .bl{background:#22324f;color:#9dbdf3}.dark .gr{background:#243a24;color:#a6d8a6}
+.bar{position:absolute;left:6px;font:700 12px W;border-radius:7px;padding:3px 8px;white-space:nowrap;text-align:center}
+.more{font:700 11px W;color:var(--mu);margin:4px 0 0 4px}
+/* 오른쪽: 고른 날 + 타임테이블 */
+.side{border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0}
+.side .hd{padding:30px 24px 14px}.side .hd .date{font-size:13px}.side .hd h3{font:900 26px W;margin-top:2px}
+.tt{flex:1;overflow:hidden;position:relative;margin:0 24px;border-top:1px solid var(--ln)}
+.row{height:52px;border-bottom:1px solid var(--ln);display:flex}.row.pm{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+.row b{width:42px;font:600 11px W;color:var(--mu);padding-top:4px}
+.blk{position:absolute;left:48px;right:0;border-radius:8px;padding:6px 10px;font:700 13px W}
+.blk i{display:block;font:500 11px W;font-style:normal;opacity:.75}
+.rt{background:#dff3ea;color:#1f7a57}.dark .rt{background:#1e3a30;color:#8fd8b7}
+.rt.done{background:#3fb68b;color:#fff}
+.now{position:absolute;left:42px;right:0;height:2px;background:var(--sun)}.now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:4px;background:var(--sun)}
+.add{margin:14px 24px 22px;height:44px;border-radius:13px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:800 14px W}
+.note{font:500 13px/1.6 W;color:#555;max-width:1440px;margin:-24px 0 40px 4px}
+</style></head><body>
+<script>
+const ICON={memo:'<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',table:'<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>',cat:'<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>',gal:'<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',set:'<circle cx="12" cy="12.25" r="8.2"/>',home:'<path d="M12 3.5l8 8-8 8-8-8z"/>'};
+const sv=(p)=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+// 2027년 1월, 오늘 = 1일(금), 고른 날 = 9일
+const ev={1:[['t','pk','팀 회의'],['t','or','아침 운동'],['t','bl','저녁 약속']],5:[['t','gr','치과']],9:[['','pk','★ 기념일 데이트']],14:[['t','or','보고서 제출']],17:[['t','pk','보고서 제']],20:[['t','bl','영화'],['t','gr','장보기']],23:[['','bl','기념일']],27:[['t','pk','회식'],['t','or','요가'],['t','gr','세탁'],['t','bl','통화']]};
+function win(dark){
+ let cells='';
+ for(let i=0;i<35;i++){const d=i-4;const out=d<1||d>31;const num=out?(d<1?27+d+4-1:d-31):d;const sun=i%7===0;
+  const list=out?[]:(ev[d]||[]);const show=list.slice(0,3);
+  cells+=`<div class="c ${sun?'sun':''} ${out?'out':''} ${d===1?'today':''} ${d===10?'wide':''} ${d===9?'sel':''}"><span class="n">${out?(d<1?31+d:d-31):d}</span>${d===10?'<div class="bar bl" style="top:40px;width:calc(300% - 12px)">여행 (10–12일)</div><div style="height:22px"></div>':''}${show.map(([t,c,x])=>`<div class="ch ${c} ${t}">${x}</div>`).join('')}${list.length>3?`<div class="more">+${list.length-3}</div>`:''}</div>`;}
+ const hours=[8,9,10,11,12,13,14,15,16,17,18,19,20,21].map(h=>`<div class="row ${h>=12?'pm':''}"><b>${h<12?'오전 '+h:(h===12?'오후 12':'오후 '+(h-12))}</b></div>`).join('');
+ return `<div class="win ${dark?'dark':''}">
+ <nav class="rail"><div class="logo">n</div>
+  <button aria-label="홈" class="on">${sv(ICON.home)}</button>
+  <button>${sv(ICON.memo)}<span class="badge">2</span></button><button>${sv(ICON.table)}</button><button>${sv(ICON.cat)}</button><button>${sv(ICON.gal)}</button>
+  <div class="sp"></div><button>${sv(ICON.set)}</button></nav>
+ <section class="list"><div class="date">2027년 1월 1일 금요일</div><div class="h1">LIST <small>흐림 3°C</small></div><div class="hr"></div>
+  <div class="it done"><span class="ck on"></span><b>아침 운동</b><i>오전 7:00</i></div>
+  <div class="it"><span class="ck"></span><b><span class="star">★</span>팀 회의</b><i>오후 2:00</i></div>
+  <div class="it"><span class="ck"></span><b>저녁 약속</b><span class="tag">함께</span></div>
+  <div class="sec">다가오는 일정</div>
+  <div class="it"><span class="ck"></span><b>치과</b><i>1월 5일 (화)</i></div>
+  <div class="it"><span class="ck"></span><b>기념일 데이트</b><span class="tag">함께</span></div>
+  <div class="sec">교환 메모</div>
+  <div class="memo"><em>상대 · 오전 9:12</em>오늘 저녁 7시에 역 앞에서 만나자 🐾</div>
+  <div class="cat"><img src="../assets/icons/cat.png" alt=""><div><b>상대 캘린더 보기</b><span>고양이를 누르면 바뀌어요</span></div></div>
+ </section>
+ <main class="cal"><div class="top"><button class="nav">‹</button><h2>2027년 1월</h2><button class="nav">›</button><div class="sp"></div><div class="seg"><span class="on">월</span><span>주</span><span>사진</span></div><div class="srch">⌕ 일정 검색</div></div>
+  <div class="wd">${'일월화수목금토'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></main>
+ <aside class="side"><div class="hd"><div class="date">고른 날</div><h3>1월 9일 토요일</h3></div>
+  <div class="tt">${hours}
+   <div class="blk rt done" style="top:2px;height:24px;padding:3px 10px">기상 스트레칭</div>
+   <div class="blk pk" style="top:158px;height:100px">★ 기념일 데이트<i>오전 11:00 – 오후 1:00</i></div>
+   <div class="blk rt" style="top:270px;height:20px;padding:2px 10px;font-size:12px">영양제</div>
+   <div class="blk or" style="top:420px;height:78px">전시 보기<i>오후 3:00 – 4:30</i></div>
+   <div class="blk rt" style="top:530px;height:34px">산책</div>
+   <div class="now" style="top:330px"></div></div>
+  <div class="add">＋ 새 일정</div></aside></div>`;}
+document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true));
+</script></body></html>
