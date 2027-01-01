@@ -1590,13 +1590,6 @@ html.desk #app { max-width: none; border: 0; }
 .gcal { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .gcal > .screen { flex: 1; min-height: 0; height: auto; }
 .dk-gal .month-head .smile-btn, .dk-gal .month-head .mh-right { display: none; }
-.gc-dy { flex: none; padding: 12px 28px 22px; border-top: 1px solid var(--line); }
-.gc-h { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-.gc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gc-card { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: var(--soft); min-width: 0; }
-.gc-card span { font-size: 11px; font-weight: 600; color: var(--muted); }
-.gc-card b { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gc-none { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
 .dk-pv { display: flex; flex-direction: column; height: 100%; }
 .dk-pv .dk-head-row { gap: 8px; }
 .dk-pv-body { flex: 1; min-height: 0; padding: 14px 24px 0 !important; }
@@ -1825,8 +1818,6 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk .dk-react span,
 .dk .g-filter button,
 .dk .g-head,
-.dk .gc-card span,
-.dk .gc-h,
 .dk .list-date,
 .dk .mh-sm,
 .dk .mi-l small,
@@ -1858,7 +1849,6 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk .btn,
 .dk .dk-cm p,
 .dk .dk-cta,
-.dk .gc-card b,
 .dk .memo-tabs button,
 .dk .mi-l b,
 .dk .mi-v,
@@ -1889,3 +1879,9 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk .rt-total b,
 .dk .topbar h1,
 .dk .wk-title span { font-size: calc(var(--dkfs) * 2) !important; font-weight: 900 !important; }
+
+/* ＋ 버튼 자리: 모든 화면에서 위 48 · 칸 오른쪽 끝에서 24 */
+.dk .dk-plus { align-self: flex-end; margin-bottom: 0; }
+.dk .dk-m .dk-plus { margin-right: -4px; }
+.dk .topbar > :has(> .dk-plus) { padding-bottom: 0 !important; align-items: flex-end; }
+.dk .dk-l .dk-plus { margin-right: -1px; } /* 옆 칸 오른쪽 선(1px)만큼 → 칸 끝에서 24 */

@@ -2951,11 +2951,9 @@ function deskRender(kind, scrollTop) {
     const gl = galleryList();
     if (!db.gallery.some((g) => g.id === S.photoId) && gl[0]) S.photoId = gl[0].id;
     const pm = S.photoMode; S.photoMode = true;
-    const { y, m } = S.month; const mk = `${y}-${pad(m + 1)}`;
-    const dys = diaryEntries().filter((x) => x.date.startsWith(mk)).slice().reverse().slice(0, 4);
     app.innerHTML = `<div class="dk dk-gal">${deskRail('gal')}<aside class="dk-l">${SCREENS.gallery()}</aside>
       <main class="dk-m"><div class="gcal">${SCREENS.month()}
-        <div class="gc-dy"><div class="gc-h">교환 메모</div><div class="gc-row">${dys.length ? dys.map((x) => `<button class="gc-card" data-act="openDiary" data-date="${x.date}"><span>${fmtDate(x.date)} · ${esc(whoName(x.owner))}</span><b>${esc(x.text || x.memo || '')}</b></button>`).join('') : '<p class="gc-none">이 달의 교환 메모가 없어요 · 날짜를 꾹 눌러 남겨 보세요</p>'}</div></div></div></main>
+</div></main>
       <aside class="dk-r">${deskPhoto()}</aside></div>`;
     if (after.month) after.month(scrollTop);
     S.photoMode = pm;
