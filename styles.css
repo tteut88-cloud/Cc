@@ -1771,3 +1771,12 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-l #list-scroll > .todo-list:first-child, .dk-l #list-scroll > :first-child { margin-top: 0; }
 .dk-gal .dk-l .g-filter { margin-top: 14px; }
 .dk .wk-screen > .wk-head { margin-top: 14px; }
+/* v80 왼쪽 칸 너비를 모든 화면에서 340으로 */
+.dk { grid-template-columns: 76px 340px minmax(0, 1fr) 340px; }
+.dk.dk-memo { grid-template-columns: 76px 340px minmax(0, 1fr); }
+.dk.dk-tt { grid-template-columns: 76px 340px minmax(0, 1fr); }
+.dk.dk-tt.with-panel { grid-template-columns: 76px 340px minmax(0, 1fr) 400px; }
+.dk.dk-gal { grid-template-columns: 76px 340px minmax(0, 1fr) 320px; }
+.dk.dk-set { grid-template-columns: 76px 340px minmax(0, 1fr); }
+.dk.dk-set.three { grid-template-columns: 76px 340px minmax(0, 1fr) 360px; }
+.dk.dk-one { grid-template-columns: 76px minmax(0, 1fr); }
