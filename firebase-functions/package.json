@@ -2,7 +2,7 @@
   "name": "nneow-functions",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "20" },
+  "engines": { "node": "22" },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.65",
     "firebase-admin": "^12.7.0",
