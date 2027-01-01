@@ -177,6 +177,7 @@ function winMemo(dark){
    <p class="cur">/<span class="caret"></span>
     <span class="slash"><span><b>H</b>소제목</span><span><b>•</b>목록</span><span class="on"><b>☑</b>체크 목록</span><span><b>▣</b>사진</span></span></p>
   </div>
+  <div class="mfoot"><span>글자 412</span><span>·</span><span>마지막 저장 2분 전</span><span class="kb"><kbd>Ctrl</kbd><kbd>S</kbd> 저장 · <kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span></div>
  </main></div>`;}
 function win(dark){
  let cells='';
@@ -210,8 +211,5 @@ function win(dark){
    <div class="blk rt" style="top:530px;height:34px">산책</div>
    <div class="now" style="top:330px"></div></div>
   <div class="add">＋ 새 일정</div></aside></div>`;}
-document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true)+`<p class="cap">저장 · 보내기 버튼 상태</p><div class="states">
- <div><h5>나만 보기일 때: 저장</h5><div class="row2"><span class="cta ghost">저장</span><span class="arr">→</span><span class="cta">저장</span><span class="arr">→</span><span class="cta"><i class="spin"></i>저장 중</span><span class="arr">→</span><span class="cta ok"><b>✓</b>저장됨</span></div></div>
- <div><h5>함께 보기일 때: 보내기</h5><div class="row2"><span class="cta send">보내기 <b>↑</b></span><span class="arr">→</span><span class="cta send"><i class="spin"></i>보내는 중</span><span class="arr">→</span><span class="cta ok"><b>✓</b>보냈어요</span></div></div>
-</div>`);
+document.write('<p class="cap">nneow · 노트북 화면 시안 (밝은 화면)</p>'+win(false)+'<p class="cap">어두운 화면</p>'+win(true)+'<p class="cap">메모</p>'+winMemo(false)+'<p class="cap">메모 · 어두운 화면</p>'+winMemo(true));
 </script></body></html>
