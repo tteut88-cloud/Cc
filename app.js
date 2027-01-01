@@ -264,7 +264,8 @@ function visibleEvents(owner = S.viewPartner ? YOU : ME) {
 function visibleDeadlines(owner = S.viewPartner ? YOU : ME) {
   return db.deadlines.filter((d) => d.owner === owner || d.shared);
 }
-const myMemos = () => db.memos.filter((m) => !m.chat && (m.owner === ME || m.toPartner));
+const emptyDraft = (m) => m.draft && !m.text && !m.image; // 노트북에서 새로 연 빈 메모 (아직 안 씀)
+const myMemos = () => db.memos.filter((m) => !m.chat && !emptyDraft(m) && (m.owner === ME || m.toPartner));
 const memosOn = (s) => myMemos().filter((m) => m.date === s);
 const MEMO_NOTIF = ['memo', 'note', 'bucket', 'rules'];
 const memoNotifs = () => db.notifs.filter((n) => n.to === ME && MEMO_NOTIF.includes(n.type)).sort((a, b) => b.at - a.at);
@@ -614,6 +615,7 @@ function bottomBar() {
 
 /* ---------- 타임 테이블 (두 번째 버튼): 하루 24시간 × 10분 칸 + 고정 루틴 ---------- */
 const RT_COLOR = '#3fb68b';
+const RT_COLORS = [RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111']; // 루틴 색은 설정에서 고름
 const rtColor = (who = ME) => db.users[who].routineColor || RT_COLOR;
 const rtDaysLabel = (d) => d.length === 7 ? '매일' : d.join() === '1,2,3,4,5' ? '평일' : d.join() === '0,6' ? '주말' : d.map((i) => WD[i]).join(' ');
 const rtOn = (r, d) => d >= r.since && r.days.includes(parse(d).getDay()) && !(r.until && d > r.until);
@@ -764,7 +766,6 @@ SCREENS.routine = () => {
   const rs = db.routines.filter((r) => r.owner === ME).sort((a, b) => toMin(a.start) - toMin(b.start));
   const st = rs.map((r) => ({ r, s: rtStats(r) }));
   const T = st.reduce((a, x) => a + x.s.total, 0), D = st.reduce((a, x) => a + x.s.done, 0);
-  const c = rtColor();
   const rows = st.map(({ r, s }) => `<button class="rt-item" data-act="rtOpenEdit" data-id="${r.id}">
       <div class="rt-top"><b>${esc(r.title)}</b><span class="rt-pct">${s.pct == null ? '–' : s.pct + '%'}</span></div>
       <div class="rt-meta">${hm(toMin(r.start))} – ${hm(toMin(r.end))} · ${rtDaysLabel(r.days)} · ${parse(r.since).getMonth() + 1}월 ${parse(r.since).getDate()}일부터 · ${s.done}/${s.total}번${s.skip ? ` · 건너뜀 ${s.skip}` : ''}</div>
@@ -776,8 +777,6 @@ SCREENS.routine = () => {
     <div class="scroll rt-screen">
       ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div></div>
       <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
-      <div class="menu-title">수행한 루틴 색</div>
-      <div class="rt-colors">${[RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111'].map((x) => `<button class="${x === c ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="색 고르기"></button>`).join('')}</div>
       <p class="note">건너뛴 날은 수행률에서 빼요. 오늘 아직 시간이 안 된 루틴도 빼고 계산해요.</p>
     </div>
   </section>`;
@@ -1049,7 +1048,7 @@ function dayMemosSheet(s) {
   const ms = memosOn(s);
   openSheet(`<div class="sheet-head"><span></span><h3>${fmtDate(s)} 메모</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
     ${ms.map((m) => `<button class="ml-item" style="--c:${m.color || db.users[m.owner].colors.memo};width:100%;margin-bottom:8px" data-act="openMemo" data-id="${m.id}"><span class="ml-bar"></span>
-      <div class="ml-body"><div class="ml-text">${esc(m.text) || '사진'}</div><div class="ml-sub">${esc(whoName(m.owner))} · ${ago(m.createdAt)}</div></div>${m.image ? `<img class="ml-img" src="${m.image}" alt="" />` : ''}</button>`).join('') || '<div class="empty">메모가 없어요</div>'}`);
+      <div class="ml-body"><div class="ml-text">${esc(m.text) || (m.draft ? '새 메모' : '사진')}</div><div class="ml-sub">${esc(whoName(m.owner))} · ${ago(m.createdAt)}</div></div>${m.image ? `<img class="ml-img" src="${m.image}" alt="" />` : ''}</button>`).join('') || '<div class="empty">메모가 없어요</div>'}`);
 }
 
 /* 겹치는 일정을 나란히 배치 */
@@ -1164,7 +1163,7 @@ function memoListItems() {
   const list = S.memoPrivate
     ? db.memos.filter((m) => m.owner === ME && !m.toPartner)
     : db.memos.filter((m) => m.toPartner && !m.chat); // 나누기에서 나눈 메모는 모아보기에 올리지 않음
-  return [...list, ...(S.memoPrivate ? [] : eventMemos())].sort((a, b) => b.createdAt - a.createdAt);
+  return [...list.filter((m) => !emptyDraft(m) || (m.owner === ME && m.id === S.memoId)), ...(S.memoPrivate ? [] : eventMemos())].sort((a, b) => b.createdAt - a.createdAt);
 }
 /* 일정에 붙인 메모 (내 일정 메모 + 상대 일정에 남긴 메모 + 상대가 내 일정에 남긴 메모) */
 function eventMemos() {
@@ -1190,7 +1189,7 @@ function memoAllHTML() {
         <span class="mg-who">${esc(whoName(m.owner).slice(0, 1))}</span></button>`).join('')}</div>`
     : `<div class="memo-list">${list.map((m) => `<div class="ml-wrap" style="--c:${m.color || db.users[m.owner].colors.memo}"><button class="ml-item ${m.evId ? 'ev-memo' : ''}" data-act="${m.evId ? 'openEvent' : 'openMemo'}" ${m.evId ? `data-lp="evMemoDel" data-ev="${m.evId}" data-note="${m.noteId || ''}"` : 'data-lp="memo"'} data-id="${m.evId || m.id}">
         <span class="ml-bar"></span>
-        <div class="ml-body"><div class="ml-text">${esc(m.text) || '사진'}</div>
+        <div class="ml-body"><div class="ml-text">${esc(m.text) || (m.draft ? '새 메모' : '사진')}</div>
         <div class="ml-sub">${esc(whoName(m.owner))} · ${m.evId ? `일정 메모 · ${esc(m.evTitle)}` : m.chat ? '나눈 메모' : fmtDate(m.date)} · ${ago(m.createdAt)}</div></div>
         ${m.image ? `<img class="ml-img" src="${m.image}" alt="" />` : ''}</button>
         ${(m.comments || []).length ? `<div class="ml-comments">${commentsHTML(m)}</div>` : ''}</div>`).join('')}</div>`;
@@ -1627,6 +1626,8 @@ SCREENS.colors = () => `
       <ul class="menu">
         ${Object.entries(CAT).map(([k, l]) => `<li><button data-act="pickColor" data-k="${k}">${l}<span class="swatch" style="--c:${me().colors[k]}"></span></button></li>`).join('')}
       </ul>
+      <div class="menu-title">루틴 색 · 타임 테이블에서 한 루틴</div>
+      <div class="rt-colors">${RT_COLORS.map((x) => `<button class="${x === rtColor() ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="루틴 색 고르기"></button>`).join('')}</div>
       <p class="note">설정한 컬러대로 캘린더에 글자가 표시돼요.<br/>공유 색상은 ${esc(you().name)}의 캘린더에도 그대로 표시됩니다.<br/>${esc(you().name)}의 공유 색상: <span class="chip" style="--c:${you().colors.shared}">공유 일정</span></p>
     </div>
   </section>`;
@@ -2603,7 +2604,7 @@ const actions = {
   gotoDay: (el) => { const s = el.dataset.date; const d = parse(s); S.month = { y: d.getFullYear(), m: d.getMonth() }; go('day', { sel: s, viewPartner: false }); },
 
   /* 메모 */
-  composeMemo: () => memoCompose({ date: todayStr() }),
+  composeMemo: () => (WIDE.matches ? dkNewDoc() : memoCompose({ date: todayStr() })),
   memoTab: (el) => { S.memoTab = el.dataset.v; S.replyTo = null; S.bucketAdd = false; render(true); },
   bucketNew: () => { S.bucketAdd = true; render(false, true); },
   bucketToggle: (el) => { const b = db.buckets.find((x) => x.id === el.dataset.id); if (!b) return; if (!b.done) { bucketDoneSheet(b); return; } Object.assign(b, { done: false, doneDate: null, doneAt: null, doneBy: null }); save(); render(false, true); },
@@ -2973,6 +2974,7 @@ function deskRender(kind, scrollTop) {
     return;
   }
   if (S.screen === 'memoView') { S.screen = 'memo'; history.replaceState({ screen: 'memo', memoId: S.memoId }, ''); }
+  if (db.memos.some((m) => emptyDraft(m) && m.owner === ME && m.id !== S.memoId)) db.memos = db.memos.filter((m) => !(emptyDraft(m) && m.owner === ME && m.id !== S.memoId)); // 안 쓰고 나간 빈 메모는 지움
   const mv = S.memoView; S.memoView = 'list'; // 노트북은 목록으로만
   app.innerHTML = `<div class="dk dk-memo">${deskRail('memo')}<aside class="dk-l">${SCREENS.memo()}</aside><main class="dk-m">${deskDoc()}</main></div>`;
   S.memoView = mv;
@@ -2986,8 +2988,9 @@ function deskDoc() {
   const m = db.memos.find((x) => x.id === S.memoId && !x.chat);
   if (!m) return `<div class="dk-empty">${ICON.nbMemo}<p>왼쪽에서 메모를 고르거나<br/>새 메모를 써 보세요</p><button class="dk-cta" data-act="dkNew">새 메모</button></div>`;
   const mine = m.owner === ME; const share = !!m.toPartner;
-  const state = mine ? (dkDirty ? '<span class="dk-state"><i></i>저장 안 된 변경 있음</span>' : '<span class="dk-state ok">저장됨</span>') : '';
-  const btn = mine ? (share ? `<button class="dk-cta send" data-act="dkSave" data-send="1" ${dkDirty ? '' : 'disabled'}>${dkDirty ? '보내기 <b>↑</b>' : '<b>✓</b>보냈어요'}</button>`
+  const state = mine ? (dkDirty ? '<span class="dk-state"><i></i>저장 안 된 변경 있음</span>' : m.draft ? '<span class="dk-state">새 메모</span>' : '<span class="dk-state ok">저장됨</span>') : '';
+  const fresh = m.draft && !dkDirty; // 새로 연 빈 메모: 아직 보낸 적 없음
+  const btn = mine ? (share ? `<button class="dk-cta send" data-act="dkSave" data-send="1" ${dkDirty ? '' : 'disabled'}>${dkDirty || fresh ? '보내기 <b>↑</b>' : '<b>✓</b>보냈어요'}</button>`
     : `<button class="dk-cta" data-act="dkSave" ${dkDirty ? '' : 'disabled'}>${dkDirty ? '저장' : '<b>✓</b>저장됨'}</button>`) : '';
   const words = (m.text || '').replace(/\s/g, '').length;
   return `<div class="dk-doc">
@@ -3007,6 +3010,15 @@ function deskDoc() {
   </div>`;
 }
 const DK_COLORS = ['#111111', '#e0707c', '#5b8def', '#3fa45b'];
+/* 노트북: ＋ 새 메모 = 오른쪽 문서 칸에 바로 빈 메모 (제목 칸에 바로 씀) */
+function dkNewDoc() {
+  const cur = db.memos.find((x) => x.id === S.memoId);
+  if (cur && emptyDraft(cur)) { const t = $('#dk-title'); if (t) { t.focus(); return; } }
+  const m = { id: uid(), owner: ME, date: todayStr(), text: '', html: '', image: '', toPartner: !S.memoPrivate, createdAt: Date.now(), draft: true };
+  db.memos.push(m); S.memoId = m.id; dkDirty = false; dkSavedAt = 0;
+  if (S.screen !== 'memo' || S.memoTab !== 'all') go('memo', { memoTab: 'all', memoId: m.id }); else render(false, true);
+  setTimeout(() => { const t = $('#dk-title'); if (t) t.focus(); }, 30);
+}
 function dkSplit(m) {
   const title = (m.text || '').split('\n')[0];
   const d = document.createElement('div'); d.innerHTML = memoHTML(m);
@@ -3033,6 +3045,7 @@ function dkCommit(send) {
   if (!v && !m.image) { toast('메모를 입력해 주세요'); return; }
   const changed = v !== m.text || html !== (m.html || '');
   if (changed) { m.text = v; m.html = html; m.editedAt = Date.now(); }
+  if (m.draft && v) { delete m.draft; m.createdAt = Date.now(); m.editedAt = null; }
   if (send && m.toPartner) notify('memo', `${me().name}님이 메모를 ${m.sentAt ? '고쳤어요' : '보냈어요'}: ${v.split('\n')[0].slice(0, 40)}`);
   if (send && m.toPartner) m.sentAt = Date.now();
   dkDirty = false; dkSavedAt = Date.now(); save();
@@ -3180,6 +3193,7 @@ SCREENS.myinfo = () => {
       <button class="mi-row" data-act="editNames"><i class="mi-av" style="--c:${u.colors.schedule}">${esc(u.name.slice(0, 1))}</i><span class="mi-l"><b>이름</b><small>LIST와 메모에 보여요 · 상대는 ${esc(you().name)}</small></span><span class="mi-v">${esc(u.name)}</span>${ICON.right}</button>
       <div class="mi-row"><span class="mi-l"><b>내 일정 색</b></span><span class="mi-dots">${sw('schedule')}</span></div>
       <div class="mi-row"><span class="mi-l"><b>함께 하는 일정 색</b><small>둘 다 보는 일정</small></span><span class="mi-dots">${sw('shared')}</span></div>
+      <div class="mi-row"><span class="mi-l"><b>루틴 색</b><small>타임테이블에서 한 루틴</small></span><span class="mi-dots">${RT_COLORS.map((c) => `<button class="mi-dot ${c === rtColor() ? 'on' : ''}" style="--c:${c}" data-act="rtColor" data-c="${c}" aria-label="루틴 색"></button>`).join('')}</span></div>
       <div class="mi-row"><span class="mi-l"><b>화면</b><small>밝은 화면 · 어두운 화면</small></span>${seg('theme', THEMES, u.theme)}</div>
       <div class="mi-row"><span class="mi-l"><b>글자 크기</b></span>${seg('fs', SIZES, u.fs || 1)}</div>
       <button class="mi-row" data-act="pickFont"><span class="mi-l"><b>글씨체</b></span><span class="mi-v">${FONTS[u.font]?.label || ''}</span>${ICON.right}</button>
@@ -3334,7 +3348,7 @@ Object.assign(actions, {
     m.toPartner = v; dkDirty = v; save(); render(false, true); // 함께 보기로 바꾸면 '보내기'를 눌러야 알림이 감
   },
   dkMore: () => { const m = db.memos.find((x) => x.id === S.memoId); if (m) memoMenu(m); },
-  dkNew: () => memoCompose(),
+  dkNew: () => dkNewDoc(),
   ttMemoClose: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); S.ttMemo = null; render(false, true); },
 });
 

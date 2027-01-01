@@ -1748,3 +1748,7 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-gal .dk-m .cell.pmode .num-wrap, .dk-gal .dk-m .cell.pmode .ptitle { position: relative; z-index: 1; }
 .dk-gal .dk-m .cell.pmode:has(.cell-photo) .num { background: rgba(255,255,255,.85); border-radius: 8px; padding: 0 5px; }
 .dk .hour.wk .lbl { font-size: 11px; }
+/* v76 타임테이블: ‹ 1월 1일 (금) › */
+.dk-tt .dk-m .topbar h1 .wk-title button:first-child { order: 0; }
+.dk-tt .dk-m .topbar h1 .wk-title span { order: 1; margin: 0 4px; }
+.dk-tt .dk-m .topbar h1 .wk-title button:last-child { order: 2; }
