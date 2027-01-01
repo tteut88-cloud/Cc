@@ -43,6 +43,7 @@ const ICON = {
   repeat: I('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   nbCat: I('<path class="f" d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>'),
   nbPhoto: I('<rect class="f" x="4" y="4.5" width="16" height="15.5" rx="3"/><path class="in" d="m4.5 17 5-5 3.5 3.5 2-2 4.5 4.5"/>'),
+  nbHome: I('<path d="M12 3.8l8.2 8.2-8.2 8.2L3.8 12z"/>'),
   nbSet: I('<circle cx="12" cy="12.25" r="8.2"/>'),
   plus: I('<path d="M12 4v16M4 12h16"/>'),
   menu: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
@@ -466,8 +467,10 @@ function render(scrollTop, keepInput) {
   }
   const sc = keepInput && $('.scroll', app); const top = sc ? sc.scrollTop : 0;
   const fn = SCREENS[S.screen] || SCREENS.list;
-  app.innerHTML = fn();
-  after[S.screen] && after[S.screen](scrollTop);
+  const dk = typeof deskKind === 'function' && deskKind();
+  document.documentElement.classList.toggle('desk', !!dk);
+  if (dk) deskRender(dk, scrollTop);
+  else { app.innerHTML = fn(); after[S.screen] && after[S.screen](scrollTop); }
   try { sessionStorage.setItem('nneow.nav', JSON.stringify({ screen: S.screen, sel: S.sel, memoId: S.memoId, photoId: S.photoId, month: S.month, viewPartner: S.viewPartner, photoMode: S.photoMode, memoTab: S.memoTab, diaryDate: S.diaryDate, weekStart: S.weekStart, galFilter: S.galFilter })); } catch { /* 무시 */ }
   if (keepInput && S.screen !== 'inbox' && S.screen !== 'memo') { const n = $('.scroll', app); if (n) n.scrollTop = top; }
   if (keep && keep.sel) { const n = $(keep.sel); if (n) { n.value = keep.v; n.focus(); } }
@@ -1757,9 +1760,9 @@ function bindRte(sh) {
 /* 허용한 서식만 남기고 나머지는 지움 */
 function cleanHTML(html) {
   const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
-  const OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, BR: 1, DIV: 1, P: 1 };
+  const OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, BR: 1, DIV: 1, P: 1, H3: 1, UL: 1, OL: 1, LI: 1, HR: 1, FONT: 1 };
   const walk = (node) => [...node.childNodes].forEach((c) => {
-    if (c.nodeType === 1) { walk(c); if (!OK[c.tagName]) c.replaceWith(...c.childNodes); else [...c.attributes].forEach((a) => c.removeAttribute(a.name)); }
+    if (c.nodeType === 1) { walk(c); if (!OK[c.tagName]) c.replaceWith(...c.childNodes); else [...c.attributes].forEach((a) => { if (!(c.tagName === 'FONT' && a.name === 'color' && /^#[0-9a-f]{6}$/i.test(a.value))) c.removeAttribute(a.name); }); }
     else if (c.nodeType !== 3) c.remove();
   });
   const r = doc.body.firstChild; walk(r); return r.innerHTML;
@@ -2358,9 +2361,9 @@ const actions = {
   toMemo: () => { closeSheet(); go('memo'); },
   toGallery: () => go('gallery'),
   toTimetable: () => { closeSheet(); go('timetable', { ttDate: todayStr() }); },
-  ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); render(false, true); },
-  ttNext: () => { S.ttDate = addDays(S.ttDate || todayStr(), 1); render(false, true); },
-  ttToday: () => { S.ttDate = todayStr(); render(false, true); },
+  ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); if (deskKind()) S.sel = S.ttDate; render(false, true); },
+  ttNext: () => { S.ttDate = addDays(S.ttDate || todayStr(), 1); if (deskKind()) S.sel = S.ttDate; render(false, true); },
+  ttToday: () => { S.ttDate = todayStr(); if (deskKind()) S.sel = S.ttDate; render(false, true); },
   ttCell: (el) => { if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; } routineEditSheet(null, +el.dataset.m, false); },
   ttRoutine: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineSheet(r, S.ttDate || todayStr()); },
   rtAdd: () => routineEditSheet(null),
@@ -2546,6 +2549,7 @@ const actions = {
     }
     if (S.photoMode && !S.rangeStart) { photoDay(s); return; }
     if (S.rangeStart) { S.rangeStart = null; S.rangeEnd = null; render(); return; } // 다른 곳을 누르면 기간 선택 취소
+    if (typeof deskKind === 'function' && deskKind()) { S.sel = s; render(); return; } // 노트북: 오른쪽 타임테이블만 바뀜
     go('day', { sel: s });
   },
 
@@ -2578,7 +2582,9 @@ const actions = {
   bucketOpen: (el) => { const b = db.buckets.find((x) => x.id === el.dataset.id); if (b) bucketSheet(b); },
   memoPrivate: () => { S.memoPrivate = !S.memoPrivate; render(); },
   memoView: (el) => { S.memoView = el.dataset.v; render(); },
-  openMemo: (el) => { const m = db.memos.find((x) => x.id === el.dataset.id); if (m) go('memoView', { memoId: m.id }); },
+  openMemo: (el) => { const m = db.memos.find((x) => x.id === el.dataset.id); if (!m) return;
+    if (typeof deskKind === 'function' && deskKind()) { if (dkDirty && S.memoId !== m.id) dkCommit(false); S.memoId = m.id; dkDirty = false; dkSavedAt = 0; render(false, true); return; } // 노트북: 오른쪽 문서로
+    go('memoView', { memoId: m.id }); },
   memoViewSave: () => {
     const m = db.memos.find((x) => x.id === S.memoId); const t = $('#mv-edit'); if (!m || !t) return;
     const v = t.innerText.trim(); const html = cleanHTML(t.innerHTML); if (!v && !m.image) { toast('메모를 입력해 주세요'); return; }
@@ -2858,6 +2864,154 @@ document.addEventListener('pointermove', (e) => { if (lpStart && Math.hypot(e.cl
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
 
 /* ================= 이벤트 위임 ================= */
+
+/* ================= 노트북 화면 (가로 1100px 이상) =================
+ * 달력: 왼쪽 버튼 줄 | LIST | 큰 달력 | 고른 날 타임테이블
+ * 메모: 왼쪽 버튼 줄 | 메모 목록 | 길게 쓰는 문서 (저장 · 보내기, 글자 고르면 서식, / 넣기)
+ */
+const WIDE = window.matchMedia('(min-width: 1100px)');
+const DESK = { month: 'cal', day: 'cal', list: 'cal', memo: 'memo', memoView: 'memo' };
+const deskKind = () => (WIDE.matches ? DESK[S.screen] : null);
+WIDE.addEventListener('change', () => render(true));
+function deskRail(kind) {
+  const unread = unreadMemos();
+  const b = (act, icon, on, label, extra = '') => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-label="${label}">${icon}${extra}</button>`;
+  return `<nav class="dk-rail"><img class="dk-logo" src="assets/icons/icon-192.png" alt="nneow" />
+    ${b('toMonth', ICON.nbHome || ICON.nbSet, kind === 'cal', '달력')}
+    ${b('toMemo', ICON.nbMemo, kind === 'memo', '메모', unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : '')}
+    ${b('toTimetable', ICON.nbTable, false, '타임 테이블')}
+    ${b('togglePartner', ICON.nbCat, S.viewPartner, S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`)}
+    ${b('toGallery', ICON.nbPhoto, false, '갤러리')}
+    <span class="dk-sp"></span>${b('toSettings', ICON.nbSet, false, '설정')}</nav>`;
+}
+function deskRender(kind, scrollTop) {
+  if (kind === 'cal') {
+    if (S.screen !== 'month') { S.screen = 'month'; history.replaceState({ screen: 'month', sel: S.sel }, ''); }
+    S.ttDate = S.sel || todayStr();
+    app.innerHTML = `<div class="dk">${deskRail('cal')}<aside class="dk-l">${SCREENS.list()}</aside><main class="dk-m">${SCREENS.month()}</main>
+      <aside class="dk-r">${SCREENS.timetable()}</aside></div>`;
+    after.list && after.list(scrollTop); after.month && after.month(scrollTop); after.timetable && after.timetable(true);
+    const c = $(`.dk-m .cell[data-date="${S.ttDate}"]`); if (c) c.classList.add('dk-sel');
+    return;
+  }
+  if (S.screen === 'memoView') { S.screen = 'memo'; history.replaceState({ screen: 'memo', memoId: S.memoId }, ''); }
+  app.innerHTML = `<div class="dk dk-memo">${deskRail('memo')}<aside class="dk-l">${SCREENS.memo()}</aside><main class="dk-m">${deskDoc()}</main></div>`;
+  after.memo && after.memo(scrollTop);
+  if (S.memoId) $$(`.dk-l [data-id="${S.memoId}"]`).forEach((n) => n.classList.add('dk-on'));
+  bindDeskDoc();
+}
+/* 오른쪽 문서 */
+let dkDirty = false, dkSavedAt = 0, dkTimer = null;
+function deskDoc() {
+  const m = db.memos.find((x) => x.id === S.memoId && !x.chat);
+  if (!m) return `<div class="dk-empty">${ICON.nbMemo}<p>왼쪽에서 메모를 고르거나<br/>새 메모를 써 보세요</p><button class="dk-cta" data-act="dkNew">새 메모</button></div>`;
+  const mine = m.owner === ME; const share = !!m.toPartner;
+  const state = mine ? (dkDirty ? '<span class="dk-state"><i></i>저장 안 된 변경 있음</span>' : '<span class="dk-state ok">저장됨</span>') : '';
+  const btn = mine ? (share ? `<button class="dk-cta send" data-act="dkSave" data-send="1" ${dkDirty ? '' : 'disabled'}>${dkDirty ? '보내기 <b>↑</b>' : '<b>✓</b>보냈어요'}</button>`
+    : `<button class="dk-cta" data-act="dkSave" ${dkDirty ? '' : 'disabled'}>${dkDirty ? '저장' : '<b>✓</b>저장됨'}</button>`) : '';
+  const words = (m.text || '').replace(/\s/g, '').length;
+  return `<div class="dk-doc">
+    <div class="dk-top"><span class="dk-crumb">${S.memoPrivate ? '나만 보는 메모' : '메모 모음'} <em>/</em> ${esc((m.text || '사진').split('\n')[0].slice(0, 30))}</span>${state}
+      ${mine ? `<div class="dk-vis"><button data-act="dkVis" data-v="0" class="${share ? '' : 'on'}">나만 보기</button><button data-act="dkVis" data-v="1" class="${share ? 'on' : ''}">함께 보기</button></div>` : ''}
+      ${mine ? `<button class="dk-ib" data-act="dkMore" aria-label="더 보기">···</button>` : ''}${btn}</div>
+    <div class="dk-body">
+      <div class="dk-who"><span class="dk-av ${m.owner === ME ? 'me' : 'you'}">${esc(whoName(m.owner).slice(0, 1))}</span>${esc(whoName(m.owner))} · ${fmtDate(ymd(new Date(m.createdAt)))} ${clockLabel(m.createdAt)}${m.editedAt ? ' · 수정됨' : ''}</div>
+      ${m.image ? `<img class="dk-img" src="${m.image}" alt="" />` : ''}
+      ${mine ? `<div id="dk-edit" class="rte dk-text" contenteditable="true" data-ph="첫 줄은 제목이 돼요">${memoHTML(m)}</div>` : `<div class="dk-text you">${memoHTML(m)}</div>`}
+      ${(m.comments || []).length ? `<div class="mv-comments">${commentsHTML(m)}</div>` : ''}
+    </div>
+    <div class="dk-foot"><span id="dk-count">글자 ${words}</span><span>·</span><span>${dkSavedAt ? '마지막 저장 ' + ago(dkSavedAt) : m.editedAt ? '마지막 저장 ' + ago(m.editedAt) : ''}</span>
+      ${mine ? '<span class="dk-kb"><kbd>Ctrl</kbd><kbd>S</kbd> 저장 · <kbd>Ctrl</kbd><kbd>Enter</kbd> 보내기</span>' : ''}</div>
+    <div class="dk-bubble" id="dk-bubble" hidden>${[['bold', '<b>B</b>'], ['italic', '<i>I</i>'], ['underline', '<u>U</u>'], ['strikeThrough', '<s>S</s>']].map(([c, l]) => `<button data-cmd="${c}">${l}</button>`).join('')}<span class="sep"></span>${DK_COLORS.map((c) => `<button data-color="${c}" style="--c:${c}" aria-label="글자 색"></button>`).join('')}</div>
+    <div class="dk-slash" id="dk-slash" hidden>${[['h', 'H', '소제목'], ['ul', '•', '목록'], ['chk', '☐', '체크 목록'], ['hr', '—', '구분선']].map(([k, i, l]) => `<button data-slash="${k}"><b>${i}</b>${l}</button>`).join('')}</div>
+  </div>`;
+}
+const DK_COLORS = ['#e0707c', '#5b8def', '#3fa45b'];
+function dkCommit(send) {
+  const m = db.memos.find((x) => x.id === S.memoId); const t = $('#dk-edit'); if (!m || !t) return;
+  const v = t.innerText.trim(); const html = cleanHTML(t.innerHTML);
+  if (!v && !m.image) { toast('메모를 입력해 주세요'); return; }
+  const changed = v !== m.text || html !== (m.html || '');
+  if (changed) { m.text = v; m.html = html; m.editedAt = Date.now(); }
+  if (send && m.toPartner) notify('memo', `${me().name}님이 메모를 ${m.sentAt ? '고쳤어요' : '보냈어요'}: ${v.split('\n')[0].slice(0, 40)}`);
+  if (send && m.toPartner) m.sentAt = Date.now();
+  dkDirty = false; dkSavedAt = Date.now(); save();
+}
+function bindDeskDoc() {
+  const ed = $('#dk-edit'); if (!ed) return;
+  try { document.execCommand('styleWithCSS', false, false); } catch { /* 무시 */ }
+  const top = () => { const b = $('.dk-top'); if (!b) return; const tmp = document.createElement('div'); tmp.innerHTML = deskDoc(); const nb = tmp.querySelector('.dk-top'); if (nb) b.replaceWith(nb); };
+  ed.addEventListener('input', () => {
+    if (!dkDirty) { dkDirty = true; top(); }
+    const c = $('#dk-count'); if (c) c.textContent = '글자 ' + ed.innerText.replace(/\s/g, '').length;
+    clearTimeout(dkTimer); dkTimer = setTimeout(() => { const m = db.memos.find((x) => x.id === S.memoId); if (m && !m.toPartner) { dkCommit(false); top(); } }, 3000); // 나만 보는 메모는 알아서 저장
+    slashCheck();
+  });
+  ed.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); actions.dkSave($('.dk-top .dk-cta') || {}); }
+    if (mod && e.key === 'Enter') { e.preventDefault(); actions.dkSave({ dataset: { send: '1' } }); }
+    if (e.key === 'Escape') $('#dk-slash').hidden = true;
+  });
+  // 체크 목록: ☐ / ☑ 누르면 바뀜
+  ed.addEventListener('click', (e) => {
+    const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null; const n = r && r.startContainer;
+    if (!n || n.nodeType !== 3) return; const i = r.startOffset; const s = n.data;
+    const k = [i - 1, i].find((j) => s[j] === '☐' || s[j] === '☑'); if (k == null) return;
+    n.data = s.slice(0, k) + (s[k] === '☐' ? '☑' : '☐') + s.slice(k + 1); ed.dispatchEvent(new Event('input'));
+  });
+  // 글자를 고르면 위에 서식 막대
+  const bub = $('#dk-bubble'); const doc = $('.dk-doc');
+  const onSel = () => {
+    const sel = document.getSelection(); if (!bub || !sel || !sel.rangeCount || sel.isCollapsed || !ed.contains(sel.anchorNode)) { if (bub) bub.hidden = true; return; }
+    const r = sel.getRangeAt(0).getBoundingClientRect(), d = doc.getBoundingClientRect();
+    bub.hidden = false; bub.style.left = Math.max(8, r.left - d.left + r.width / 2 - bub.offsetWidth / 2) + 'px'; bub.style.top = (r.top - d.top - bub.offsetHeight - 8) + 'px';
+  };
+  document.addEventListener('selectionchange', onSel);
+  $$('button', bub).forEach((b) => {
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (b.dataset.cmd) document.execCommand(b.dataset.cmd); else document.execCommand('foreColor', false, b.dataset.color); ed.dispatchEvent(new Event('input')); });
+  });
+  // 빈 줄에서 / → 넣기 메뉴
+  const sl = $('#dk-slash');
+  function slashCheck() {
+    const sel = document.getSelection(); if (!sel.rangeCount) return; const n = sel.anchorNode;
+    const line = n && n.nodeType === 3 ? n.data.slice(0, sel.anchorOffset) : '';
+    const blockText = n && (n.nodeType === 3 ? n.data : n.textContent);
+    if (line.endsWith('/') && (blockText || '').trim() === '/') {
+      const r = sel.getRangeAt(0).getBoundingClientRect(), d = doc.getBoundingClientRect();
+      sl.hidden = false; sl.style.left = (r.left - d.left + 14) + 'px'; sl.style.top = (r.top - d.top - 6) + 'px';
+    } else sl.hidden = true;
+  }
+  $$('button', sl).forEach((b) => {
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', (e) => {
+      e.stopPropagation(); sl.hidden = true; document.execCommand('delete'); // '/' 지우기
+      const k = b.dataset.slash;
+      if (k === 'h') document.execCommand('formatBlock', false, 'h3');
+      else if (k === 'ul') document.execCommand('insertUnorderedList');
+      else if (k === 'chk') document.execCommand('insertText', false, '☐ ');
+      else if (k === 'hr') document.execCommand('insertHorizontalRule');
+      ed.dispatchEvent(new Event('input'));
+    });
+  });
+}
+Object.assign(actions, {
+  dkSave: (el) => {
+    const m = db.memos.find((x) => x.id === S.memoId); if (!m) return;
+    dkCommit(!!(el && el.dataset && el.dataset.send)); render(false, true);
+    toast(m.toPartner && el && el.dataset && el.dataset.send ? `${you().name}에게 보냈어요` : '저장했어요');
+  },
+  dkVis: (el) => {
+    const m = db.memos.find((x) => x.id === S.memoId); if (!m || m.owner !== ME) return;
+    const v = el.dataset.v === '1'; if (m.toPartner === v) return;
+    if ($('#dk-edit')) { const t = $('#dk-edit'); m.text = t.innerText.trim(); m.html = cleanHTML(t.innerHTML); }
+    m.toPartner = v; dkDirty = v; save(); render(false, true); // 함께 보기로 바꾸면 '보내기'를 눌러야 알림이 감
+  },
+  dkMore: () => { const m = db.memos.find((x) => x.id === S.memoId); if (m) memoMenu(m); },
+  dkNew: () => memoCompose(),
+});
+
 document.addEventListener('click', (e) => {
   if (lpFired || swallowClick) { lpFired = false; swallowClick = false; e.preventDefault(); e.stopPropagation(); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
