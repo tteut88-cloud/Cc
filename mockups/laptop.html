@@ -8,7 +8,7 @@
 .win{color:var(--fg);width:1440px;height:900px;background:var(--bg);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:76px 300px 1fr 360px;box-shadow:0 20px 60px rgba(0,0,0,.18);margin-bottom:40px}
 /* 왼쪽 세로 바: 휴대폰 아래 바 5개를 세로로 */
 .rail{border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;padding:22px 0;gap:10px}
-.rail .logo{width:40px;height:40px;border-radius:12px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font:900 15px W;margin-bottom:18px}
+.rail .logo{width:42px;height:42px;border-radius:12px;margin-bottom:18px}
 .rail button{all:unset;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--fg);position:relative}
 .rail button.on{background:var(--soft)}.rail svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .rail .f{fill:currentColor}.rail .sp{flex:1}
@@ -29,7 +29,7 @@
 .memo{background:var(--soft);border-radius:14px;padding:14px 16px;font:500 14px/1.5 W;margin-top:8px}
 .memo em{display:block;font:700 11px W;color:var(--mu);font-style:normal;margin-bottom:4px}
 .cat{margin-top:auto;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:16px}
-.cat img{width:46px;height:46px}.dark .cat img{filter:invert(1)}.cat b{font:700 14px W;display:block}.cat span{font:500 12px W;color:var(--mu)}
+.cati{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center}.cati svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.cat b{font:700 14px W;display:block}.cat span{font:500 12px W;color:var(--mu)}
 /* 가운데 큰 달력 */
 .cal{display:flex;flex-direction:column;padding:26px 28px 20px;min-width:0}
 .top{display:flex;align-items:center;gap:14px}.top h2{font:900 30px W;letter-spacing:-.5px}
@@ -76,7 +76,7 @@ function win(dark){
   cells+=`<div class="c ${sun?'sun':''} ${out?'out':''} ${d===1?'today':''} ${d===10?'wide':''} ${d===9?'sel':''}"><span class="n">${out?(d<1?31+d:d-31):d}</span>${d===10?'<div class="bar bl" style="top:40px;width:calc(300% - 12px)">여행 (10–12일)</div><div style="height:22px"></div>':''}${show.map(([t,c,x])=>`<div class="ch ${c} ${t}">${x}</div>`).join('')}${list.length>3?`<div class="more">+${list.length-3}</div>`:''}</div>`;}
  const hours=[8,9,10,11,12,13,14,15,16,17,18,19,20,21].map(h=>`<div class="row ${h>=12?'pm':''}"><b>${h<12?'오전 '+h:(h===12?'오후 12':'오후 '+(h-12))}</b></div>`).join('');
  return `<div class="win ${dark?'dark':''}">
- <nav class="rail"><div class="logo">n</div>
+ <nav class="rail"><img class="logo" src="../assets/icons/icon-192.png" alt="nneow">
   <button aria-label="홈" class="on">${sv(ICON.home)}</button>
   <button>${sv(ICON.memo)}<span class="badge">2</span></button><button>${sv(ICON.table)}</button><button>${sv(ICON.cat)}</button><button>${sv(ICON.gal)}</button>
   <div class="sp"></div><button>${sv(ICON.set)}</button></nav>
@@ -89,7 +89,7 @@ function win(dark){
   <div class="it"><span class="ck"></span><b>기념일 데이트</b><span class="tag">함께</span></div>
   <div class="sec">교환 메모</div>
   <div class="memo"><em>상대 · 오전 9:12</em>오늘 저녁 7시에 역 앞에서 만나자 🐾</div>
-  <div class="cat"><img src="../assets/icons/cat.png" alt=""><div><b>상대 캘린더 보기</b><span>고양이를 누르면 바뀌어요</span></div></div>
+  <div class="cat"><span class="cati">${sv(ICON.cat)}</span><div><b>상대 캘린더 보기</b><span>고양이를 누르면 바뀌어요</span></div></div>
  </section>
  <main class="cal"><div class="top"><button class="nav">‹</button><h2>2027년 1월</h2><button class="nav">›</button><div class="sp"></div><div class="seg"><span class="on">월</span><span>주</span><span>사진</span></div><div class="srch">⌕ 일정 검색</div></div>
   <div class="wd">${'일월화수목금토'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></main>
