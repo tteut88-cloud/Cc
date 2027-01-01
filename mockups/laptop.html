@@ -83,6 +83,16 @@
 .cm{display:flex;gap:10px;margin-top:12px;max-width:720px}.md .cm .av{width:28px;height:28px;font-size:12px;background:#dde8fb;color:#2f5fb3;flex:none}.dark .md .cm .av{background:#22324f;color:#9dbdf3}
 .cm div{background:var(--soft);border-radius:var(--r);padding:10px 14px;font:500 14px/1.5 W}.cm i{display:block;font:600 11px W;color:var(--mu);font-style:normal;margin-bottom:2px}
 .inp{margin-top:auto;display:flex;gap:10px;align-items:center;border:1px solid var(--ln);border-radius:var(--r);padding:8px 8px 8px 16px;font:500 14px W;color:var(--mu)}.inp span{flex:1}.inp b{background:var(--fg);color:var(--bg);font:800 13px W;padding:9px 16px;border-radius:calc(var(--r) - 4px)}
+
+.md .saved{margin-left:auto;font:600 12px W;color:var(--mu)}
+.doc{flex:1;overflow:hidden;max-width:760px;margin-top:22px}
+.doc h3{font:800 32px/1.3 W;margin:0 0 6px}.doc .meta{font:500 13px W;color:var(--mu);margin-bottom:22px}
+.doc h4{font:800 18px W;margin:22px 0 8px}.doc p{font:500 16px/1.75 W;margin:0 0 8px}
+.doc ul{margin:0 0 8px;padding-left:22px;font:500 16px/1.75 W}
+.doc ul.chk{list-style:none;padding-left:0}.doc ul.chk li{display:flex;align-items:center;gap:10px}
+.doc ul.chk li::before{content:"";width:18px;height:18px;border-radius:var(--rs);border:2px solid #dcdce0;flex:none}
+.doc ul.chk li.on{color:var(--mu);text-decoration:line-through}.doc ul.chk li.on::before{content:"✓";color:var(--bg);font:900 12px W;display:grid;place-items:center;background:var(--fg);border-color:var(--fg)}
+.caret{display:inline-block;width:2px;height:19px;background:var(--ac);vertical-align:-3px;margin-left:2px}
 </style></head><body>
 <script>
 const ICON={memo:'<path class="f" d="M7 4h7l6 6v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',table:'<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M4 9.5h16M9 9.5v10.5"/>',cat:'<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z"/>',gal:'<rect x="4" y="4.5" width="16" height="15" rx="3"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',set:'<circle cx="12" cy="12.25" r="8.2"/>',home:'<path d="M12 3.5l8 8-8 8-8-8z"/>'};
@@ -94,21 +104,26 @@ const ev={1:[['t','pk','팀 회의'],['t','or','아침 운동'],['t','bl','저�
 function rail(on){const b=(k,x)=>`<button class="${on===k?'on':''}">${sv(ICON[k])}${x||''}</button>`;
  return `<nav class="rail"><img class="logo" src="../assets/icons/icon-192.png" alt="nneow">${b('home')}${b('memo','<span class="badge">2</span>')}${b('table')}${b('cat')}${b('gal')}<div class="sp"></div>${b('set')}</nav>`;}
 function winMemo(dark){
- const L=[['#e0707c','오늘 저녁 7시에 역 앞에서 만나자 🐾','상대 · 나눈 메모 · 10분 전',1],['#6dbb6d','주말에 살 것: 세제, 키친타월, 고양이 간식','나 · 1월 1일 · 1시간 전'],['#5b8def','기념일 데이트 코스 후보 — 전시 보고 브런치, 아니면 한강 피크닉','나 · 일정 메모 · 기념일 데이트 · 어제'],['#f5a94a','치과 예약 확인하기','상대 · 12월 30일 · 2일 전'],['#e0707c','사진 정리해서 갤러리에 올리기','상대 · 12월 28일 · 4일 전'],['#6dbb6d','보고 싶은 영화 목록','나 · 12월 27일 · 5일 전']];
+ const L=[['#e0707c','기념일 데이트 계획 🐾','상대 · 일정 메모 · 기념일 데이트 · 10분 전',1],['#6dbb6d','주말에 살 것: 세제, 키친타월, 고양이 간식','나 · 1월 1일 · 1시간 전'],['#5b8def','오늘 저녁 7시에 역 앞에서 만나자','나 · 나눈 메모 · 어제'],['#f5a94a','치과 예약 확인하기','상대 · 12월 30일 · 2일 전'],['#e0707c','사진 정리해서 갤러리에 올리기','상대 · 12월 28일 · 4일 전'],['#6dbb6d','보고 싶은 영화 목록','나 · 12월 27일 · 5일 전']];
  return `<div class="win m ${dark?'dark':''}">${rail('memo')}
  <section class="mp"><div class="h1">메모 <span class="paw">${sv(ICON.paw)}</span></div>
   <div class="tabs"><span>버킷</span><span class="on">메모 모음</span><span>교환 메모</span></div>
   <div class="tools"><span><span class="ck"></span>나만 보는 메모</span><div class="vt"><span class="on">☰</span><span>▦</span></div></div>
   ${L.map(([c,t,sub,on])=>`<div class="ml ${on?'on':''}" style="--c:${c}"><span class="mbar"></span><div><b>${t}</b><span class="s">${sub}</span></div></div>`).join('')}
  </section>
- <main class="md"><div class="who"><span class="av">상</span>상대 · 나눈 메모 · 1월 1일 오전 9:12</div>
-  <h3>오늘 저녁 7시에 역 앞에서 만나자 🐾</h3>
-  <p>늦으면 카페에서 기다릴게. 우산 챙겨! 비 온대.</p>
-  <div class="pic"></div>
-  <div class="acts"><span>답장</span><span>일정으로 만들기</span><span>고정</span></div>
-  <div class="sec">댓글 1</div>
-  <div class="cm"><span class="av">나</span><div><i>나 · 오전 9:20</i>응! 6시 50분까지 갈게</div></div>
-  <div class="inp"><span>답장 남기기…</span><b>보내기</b></div>
+ <main class="md"><div class="who"><span class="av">상</span>상대 · 1월 1일 오전 9:12에 씀<span class="saved">저장됨</span></div>
+  <div class="doc">
+   <h3>기념일 데이트 계획 🐾</h3>
+   <p class="meta">1월 9일 (토) · 일정 ‘기념일 데이트’에 연결됨</p>
+   <h4>오전</h4>
+   <ul><li>11시 역 앞에서 만나기</li><li>전시 보기 — 예약 번호는 문자로 보냈어</li></ul>
+   <h4>점심</h4>
+   <p>브런치 가게 두 군데 중에 고르자. 비 오면 실내로 바꾸기.</p>
+   <ul class="chk"><li class="on">브런치 가게 찾아보기</li><li class="on">전시 예약</li><li>꽃 주문하기</li><li>편지 쓰기 (비밀!)</li></ul>
+   <h4>저녁</h4>
+   <p>한강 피크닉은 날씨 보고 정하기. 돗자리랑 담요는 내가 챙길게.</p>
+   <p class="cur">늦으면 카페에서 기다릴게<span class="caret"></span></p>
+  </div>
  </main></div>`;}
 function win(dark){
  let cells='';
