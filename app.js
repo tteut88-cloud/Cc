@@ -2878,8 +2878,7 @@ function deskRail(kind) {
   const unread = unreadMemos();
   const b = (act, icon, on, label, extra = '') => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-label="${label}">${icon}${extra}</button>`;
   const memoOn = kind === 'memo' || S.screen === 'diary';
-  return `<nav class="dk-rail"><span class="dk-logo"><img src="assets/icons/icon-192.png" alt="nneow" /></span>
-    ${b('toMonth', ICON.nbHome || ICON.nbSet, kind === 'cal' || S.screen === 'weekly', '달력')}
+  return `<nav class="dk-rail"><button class="dk-logo" data-act="toMonth" aria-label="달력"><img src="assets/icons/icon-192.png" alt="" /></button>
     ${b('toMemo', ICON.nbMemo, memoOn, '메모', unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : '')}
     ${b('toTimetable', ICON.nbTable, kind === 'tt', '타임 테이블')}
     ${b('togglePartner', ICON.nbCat, S.viewPartner, S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`)}

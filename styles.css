@@ -1463,3 +1463,18 @@ html.desk #app { max-width: none; border: 0; }
 .dk-l .g-item.dk-on { outline: 3px solid var(--accent); outline-offset: -3px; }
 .dk-gal .dk-m .pv-main img { max-height: 62vh; object-fit: contain; }
 .dk-one .dk-m > .screen, .dk-set .dk-m > .screen { max-width: none; }
+
+/* ===== v73 노트북 화면: 휴대폰과 같은 버튼 줄, 글자 한 단계 작게, 고른 칸은 색으로만 ===== */
+.dk-rail .dk-logo { background: none; }
+.dk .topbar, .dk .month-head, .dk-top, .dk-head-row { height: 58px; }
+.dk .topbar h1, .dk .month-head .month-title, .dk .list-title, .dk-head b { font-size: 28px; line-height: 34px; }
+.dk .list-date, .dk-head span { font-size: 12px; line-height: 16px; }
+.dk-l .list-screen { padding-top: 34px; }
+.dk { font-size: 14px; }
+.dk .todo .txt { font-size: 14px; }
+.dk .todo-when, .dk .dk-foot, .dk-tbh { font-size: 11px; }
+.dk-text { font-size: 15px; }
+.dk-text::first-line { font-size: 24px; }
+.dk-ttm-text { font-size: 14px; }
+.dk-m .cell.dk-sel { box-shadow: none; background: var(--soft); }
+.dk .tt-b.dk-pick { box-shadow: none; filter: brightness(.9) saturate(1.6); }
