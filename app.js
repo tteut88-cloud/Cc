@@ -476,10 +476,10 @@ function render(scrollTop, keepInput) {
   if (keep && keep.sel) { const n = $(keep.sel); if (n) { n.value = keep.v; n.focus(); } }
 }
 
-const topbar = (title, right = '') => `
+const topbar = (title, right = '', sm = '') => `
   <header class="topbar">
     <button class="icon-btn" data-act="back" aria-label="뒤로">${ICON.left}</button>
-    <h1>${title}</h1>
+    <h1>${sm ? `<small class="tb-sm">${sm}</small>` : ''}${title}</h1>
     <div>${right}</div>
   </header>`;
 
@@ -489,11 +489,13 @@ const after = {};
 /* ---------- ① LIST ---------- */
 SCREENS.list = () => {
   const t = todayStr();
-  const items = listToday(ME);
+  const pv = !!(S.viewPartner && typeof deskKind === 'function' && deskKind()); // 노트북 · 상대 캘린더: 상대의 오늘 (볼 수만)
+  const W = pv ? YOU : ME;
+  const items = listToday(W);
   const cur = wx && wx.current; const wet = cur && isWet(cur.code);
   return `
   <section class="screen list-screen">
-    <div class="list-date">${fmtFull(t)}</div>
+    <div class="list-date">${pv ? `${esc(you().name)}의 오늘 · ` : ''}${fmtFull(t)}</div>
     <div class="list-title-row">
       <button class="list-title" data-act="toMonth">LIST</button>
       <span class="wx ${wet ? 'wet' : ''}">${cur ? `${wxIcon(cur.code)} ${cur.temp}°C` : `${ICON.cloud} --°C`}</span>
@@ -501,7 +503,9 @@ SCREENS.list = () => {
     ${connBanner()}
     <div class="scroll" id="list-scroll">
       <ul class="todo-list">
-        ${items.length ? items.map((e) => { const done = isDone(e, ME); return `
+        ${items.length ? items.map((e) => { const done = isDone(e, W); if (pv) return `
+          <li class="todo ${done ? 'done' : ''} ro"><span class="chk ${done ? 'on' : ''}">${done ? ICON.check : ''}</span><span class="txt">${esc(e.title)}</span>
+            <span class="todo-when">${isTimed(e) ? `${timeLabel(e.startTime)}${e.endTime ? ` – ${timeLabel(e.endTime)}` : ''}` : '하루 종일'}</span>${e.shared ? '<span class="tag">함께</span>' : ''}</li>`; return `
           <li class="todo sw ${done ? 'done' : ''} ${e.quick ? 'quick' : ''} ${pinOf(e.id) ? 'pinned' : ''}" data-pin="${e.id}" ${e.owner === ME ? `data-lp="todoEdit" data-id="${e.id}"` : ''}>
             <span class="sw-bg" aria-label="${pinOf(e.id) ? '별표 빼기' : '별표'}">${ICON.starF}</span>
             ${e.quick
@@ -559,7 +563,7 @@ SCREENS.weekly = () => {
   const d0 = parse(ws), d1 = parse(days[6]);
   const title = `${d0.getMonth() + 1}월 ${d0.getDate()}일 – ${d1.getMonth() + 1}월 ${d1.getDate()}일`;
   const evs = visibleEvents();
-  const head = days.map((d, i) => `<span class="wk-wd ${i === 0 ? 'sun' : ''} ${d === t ? 'today' : ''}"><b>${WD[i]}</b></span>`).join('');
+  const head = days.map((d, i) => `<span class="wk-wd ${i === 0 ? 'sun' : ''} ${d === t ? 'today' : ''}"><b>${WD[i]}</b><em>${parse(d).getDate()}</em></span>`).join('');
   const ad = days.map((d) => `<div class="wk-ad" data-act="wkDay" data-date="${d}">${starFirst(evs.filter((e) => !isTimed(e) && covers(e, d)), d)
     .map((e) => `<button class="chip evc" style="--c:${colorOf(e)}" data-act="openEvent" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>`).join('');
   let hours = '';
@@ -573,7 +577,9 @@ SCREENS.weekly = () => {
   const nowLine = ti >= 0 ? `<div class="wk-now" style="top:${(now.getHours() * 60 + now.getMinutes()) / 60 * WK_ROW}px;left:calc(${ti} * 100% / 7)"></div>` : '';
   return `
   <section class="screen wk-screen">
-    ${topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
+    ${typeof deskKind === 'function' && deskKind()
+      ? topbar(`WEEKLY<span class="wk-range"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`, '<button class="dk-cta" data-act="newEvent">＋ 새 일정</button>', '이번 주')
+      : topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
     <div class="wk-grid wk-head"><span></span>${head}</div>
     <div class="wk-grid wk-adrow"><span class="wk-catcell"></span>${ad}</div>
     <div class="scroll" id="wk-scroll"><div class="timeline">${hours}<div class="ev-layer wk">${blocks}${nowLine}</div></div></div>
@@ -643,7 +649,9 @@ SCREENS.timetable = () => {
   if (d === todayStr()) { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); const s = ttSegs(m, m + 1)[0]; now = `<div class="tt-now" style="--row:${s.row};--x:${(m % 60) / 10}"></div>`; }
   return `
   <section class="screen tt-screen">
-    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`, '')}
+    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`,
+      typeof deskKind === 'function' && deskKind() === 'tt' && !S.viewPartner ? '<button class="dk-cta" data-act="ttNewEvent">＋ 새 일정</button>' : '',
+      typeof deskKind === 'function' ? (deskKind() === 'cal' ? '고른 날' : deskKind() === 'tt' ? '타임테이블 · 일정을 꾹 누르면 메모가 옆에 열려요' : '') : '')}
     <div class="scroll tt-scroll" id="tt-scroll"><div class="tt-grid" id="tt-grid">
       <div class="tt-r head"><b></b>${[10, 20, 30, 40, 50, 60].map((x) => `<i>${x}</i>`).join('')}</div>
       ${rows}
@@ -764,7 +772,7 @@ SCREENS.routine = () => {
     </button>`).join('');
   return `
   <section class="screen">
-    ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`)}
+    ${topbar('ROUTINE', `<button class="icon-btn" data-act="rtAdd" aria-label="루틴 추가">${ICON.plus}</button>`, '고정한 날부터')}
     <div class="scroll rt-screen">
       ${rs.length ? `<div class="rt-total"><div><span>전체 수행률</span><b>${T ? Math.round(D / T * 100) : 0}<small>%</small></b></div></div>
       <div class="menu-title">루틴별</div>${rows}` : '<p class="note">아직 고정 루틴이 없어요. 위 ＋를 누르거나 타임 테이블의 빈 칸을 눌러 만들어 보세요.</p>'}
@@ -968,7 +976,7 @@ SCREENS.month = () => {
     <header class="month-head">
       <button class="icon-btn smile-btn ${bumpSmile ? 'bump' : ''}" data-act="smile" data-lp="mood" aria-label="표정 / 사진 보기 전환">${face(S.flashFace || (S.photoMode ? 'wink' : curFace))}</button>
       <div class="mh-center"><button class="icon-btn" data-act="prevMonth" aria-label="이전 달">${ICON.left}</button>
-      <button class="month-title" data-act="pickMonth">${y}년 ${m + 1}월</button>
+      <button class="month-title" data-act="pickMonth"><small class="mh-sm">${typeof deskKind === 'function' && deskKind() === 'gal' ? '사진 달력' : '달력'}</small>${y}년 ${m + 1}월</button>
       <button class="icon-btn" data-act="nextMonth" aria-label="다음 달">${ICON.right}</button></div>
       <span class="mh-right"><button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="데이트 캘린더"><span class="link-ico"></span></button></span>
     </header>
@@ -1331,23 +1339,33 @@ function memoMenu(m) {
 SCREENS.gallery = () => {
   const all = db.gallery.slice().sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
   const list = all.filter(galMatch);
+  const dk = typeof deskKind === 'function' && deskKind() === 'gal';
   let lastM = '', html = '';
   list.forEach((g) => {
-    const d = parse(g.date); const mk = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+    const d = parse(g.date); const mk = dk ? `${fmtDate(g.date)}${dayTitle(g.date) ? ' · ' + esc(dayTitle(g.date)) : ''}` : `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
     if (mk !== lastM) { html += `${lastM ? '</div>' : ''}<div class="g-head">${mk}</div><div class="g-grid">`; lastM = mk; }
     html += `<button class="g-item" data-act="openPhoto" data-id="${g.id}"><img src="${g.src || g.img}" alt="" loading="lazy" /><span class="g-who ${g.owner === ME ? 'me' : 'you'}">${esc(whoName(g.owner).slice(0, 1))}</span>${g.caption ? '<span class="g-cap"></span>' : ''}${g.onCal ? '<span class="g-oncal">달력</span>' : ''}</button>`;
   });
   if (lastM) html += '</div>';
   return `<section class="screen">
-    ${topbar(`<span class="gal-name" data-lp="galName">${esc(galleryName())}</span>`, `<button class="icon-btn" data-act="addPhotos" aria-label="사진 올리기">${ICON.plus}</button>`)}
-    <div class="g-filter">${[['all', '모든 사진'], ['meal', '밥']].map(([k, l]) => `<button data-act="galFilter" data-v="${k}" class="${S.galFilter === k ? 'on' : ''}">${l}</button>`).join('')}<span class="g-count">${list.length}장</span></div>
+    ${topbar(`<span class="gal-name" data-lp="galName">${esc(galleryName())}</span>`, `<button class="${dk ? 'dk-plus' : 'icon-btn'}" data-act="addPhotos" aria-label="사진 올리기">${ICON.plus}</button>`, '우리 둘의')}
+    <div class="g-filter">${(dk ? [['all', '전체'], ['me', '나'], ['you', '상대'], ['meal', '밥']] : [['all', '모든 사진'], ['meal', '밥']]).map(([k, l]) => `<button data-act="galFilter" data-v="${k}" class="${S.galFilter === k ? 'on' : ''}">${l}</button>`).join('')}<span class="g-count">${list.length}장</span></div>
     <div class="scroll">${html || `<div class="empty">아직 사진이 없어요<br/>＋를 눌러 사진을 올리거나, 휴대폰 갤러리에서 ‘공유 → nneow’로 보내보세요</div>`}<div style="height:24px"></div></div>
   </section>`;
 };
 
 /* ---------- 규칙서: 둘이 같이 쓰고 고치는 메모 ---------- */
+const rulesLines = () => ((db.settings.rules || {}).text || '').split('\n').map((l) => l.replace(/^\s*\d+\s*[.)]\s*/, '').trim()).filter(Boolean);
 SCREENS.rules = () => {
   const r = db.settings.rules || {};
+  if (typeof deskKind === 'function' && deskKind()) {
+    const ls = rulesLines();
+    return `<section class="screen dk-rules">
+    ${topbar('규칙서', `<span class="rules-meta" id="rules-meta">${r.at ? `${esc(whoName(r.by))}가 마지막으로 고침 · ${ago(r.at)}` : '둘 다 고칠 수 있어요'}</span>`, '우리 둘이 같이 고치는 약속')}
+    <div class="scroll"><ol class="rl-card" id="rl-list">${ls.map((l, i) => `<li><b>${i + 1}.</b><input class="rl-in" value="${esc(l)}" maxlength="80" /></li>`).join('')}
+      <li class="new"><b>${ls.length + 1}.</b><input class="rl-in" placeholder="새 규칙 적기…" maxlength="80" /></li></ol>
+      <p class="rl-note">쓰는 대로 저장돼요 · 둘 다 고칠 수 있어요 · 엔터로 다음 줄, 빈 줄에서 지우기로 줄을 없애요</p></div></section>`;
+  }
   return `<section class="screen">
     ${topbar('규칙서')}
     <div class="rules-wrap">
@@ -1357,6 +1375,7 @@ SCREENS.rules = () => {
   </section>`;
 };
 after.rules = () => {
+  if ($('#rl-list')) { deskRulesBind(); return; }
   const ta = $('#rules-text'); let t0 = ta.value, timer;
   const commit = () => {
     clearTimeout(timer); const v = ta.value;
@@ -1442,7 +1461,7 @@ const notifKind = (n) => (n.alert ? 'sos' : n.type === 'note' || n.type === 'buc
 const wantNotif = (n) => notifPrefs()[notifKind(n)] !== false;
 SCREENS.notifs = () => {
   const pr = notifPrefs();
-  return `<section class="screen">${topbar('알림 설정')}<div class="scroll">
+  return `<section class="screen">${typeof deskKind === 'function' && deskKind() ? topbar('알림 받을 것', '', '켜고 끄기') : topbar('알림 설정')}<div class="scroll">
     <ul class="menu">${NOTIF_KINDS.map(([k, l, d]) => `<li><button data-act="notifPref" data-k="${k}"><span class="np"><b>${l}</b><small>${d}</small></span><span class="switch ${pr[k] ? 'on' : ''}"></span></button></li>`).join('')}</ul>
     <p class="note">끈 알림은 화면 안의 알림과 휴대폰 알림 모두 오지 않아요.<br/>휴대폰 알림을 받으려면 설정 → 알림 허용도 켜주세요.</p></div></section>`;
 };
@@ -1626,14 +1645,18 @@ function hl(text, q) {
   const i = text.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return t;
   return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
 }
-function searchResults() {
-  const q = S.query.trim(); if (!q) return '<div class="empty">찾고 싶은 일정을 입력하세요</div>';
+function searchData(q) {
   const ql = q.toLowerCase(); const has = (s) => (s || '').toLowerCase().includes(ql);
   const evs = [...visibleEvents(ME), ...db.events.filter((e) => e.owner === YOU && !e.shared)]
     .filter((e) => has(e.title) || has(e.memo)).sort((a, b) => b.start.localeCompare(a.start));
   const memos = myMemos().filter((m) => has(m.text)).sort((a, b) => b.createdAt - a.createdAt);
   const pics = db.gallery.filter((g) => has(g.caption));
   const dls = visibleDeadlines(ME).filter((d) => has(d.title));
+  return { evs, memos, pics, dls };
+}
+function searchResults() {
+  const q = S.query.trim(); if (!q) return '<div class="empty">찾고 싶은 일정을 입력하세요</div>';
+  const { evs, memos, pics, dls } = searchData(q);
   const row = (c, t, s, date) => `<button class="result" data-act="gotoDay" data-date="${date}"><span class="dotc" style="--c:${c}"></span><div><div class="t">${t}</div><div class="s">${s}</div></div></button>`;
   const out = [
     ...evs.map((e) => row(colorOf(e), hl(e.title, q), `${fmtDate(e.start)}${e.end !== e.start ? ' – ' + fmtDate(e.end) : ''} · ${e.owner === ME ? '내 일정' : esc(you().name) + ' 일정'}`, e.start)),
@@ -1673,7 +1696,8 @@ function confirmSheet(text, sub, okLabel, onOk, danger) {
 function eventSheet(ev) {
   const isNew = !ev.id;
   const e = { title: '', type: 'schedule', allDay: false, deadline: false, start: S.sel, end: S.sel, startTime: '09:00', endTime: '10:00', shared: false, memo: '', ...ev };
-  openSheet(`
+  const dkEv = WIDE.matches;
+  openSheet(dkEv ? deskEventHTML(e, isNew) : `
     <div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>${isNew ? '새 일정' : '일정 수정'}</h3><button class="icon-btn" data-act="saveEvent">${ICON.check}</button></div>
     <div class="field"><input id="e-title" placeholder="제목" value="${esc(e.title)}" /></div>
     <div class="field"><div class="seg" id="e-type">
@@ -1686,7 +1710,9 @@ function eventSheet(ev) {
     <div class="field"><label>메모</label><textarea id="e-memo" rows="3" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div>
     ${isNew ? '' : `<button class="btn danger block" data-act="deleteEvent">일정 삭제</button>`}
   `, {
+    center: dkEv,
     bind: (sh) => {
+      if (dkEv) { sh.classList.add('dk-ev'); $$('#e-who button', sh).forEach((b) => b.onclick = () => { $$('#e-who button', sh).forEach((x) => x.classList.toggle('on', x === b)); $('#e-shared', sh).classList.toggle('on', b.dataset.v === '1'); }); }
       $$('#e-type button', sh).forEach((b) => b.onclick = () => { $$('#e-type button', sh).forEach((x) => x.classList.toggle('on', x === b)); });
       $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.id === 'e-allday') $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; });
       if (isNew) setTimeout(() => $('#e-title', sh).focus(), 250);
@@ -1922,7 +1948,7 @@ function photoViewer(g) {
   };
 }
 /* 사진 크게 보기: 위(날짜·시간·휴지통) · 사진(원래 비율) · 공유/좋아요/댓글 · 아래 작은 사진들(옆으로 넘김) */
-const galMatch = (g) => (S.galFilter === 'meal' ? !!g.meal : !g.meal); // 밥 사진은 '밥'에만
+const galMatch = (g) => (S.galFilter === 'meal' ? !!g.meal : !g.meal && (S.galFilter === 'me' ? g.owner === ME : S.galFilter === 'you' ? g.owner === YOU : true)); // 밥 사진은 '밥'에만 · 노트북은 나/상대도
 const galleryName = () => (db.settings && db.settings.galleryName) || '갤러리';
 const galleryList = () => db.gallery.slice().sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at).filter(galMatch);
 SCREENS.photo = () => {
@@ -2144,6 +2170,7 @@ SCREENS.diary = () => {
 };
 after.diary = () => {
   const body = $('#diary-body'); let sx = 0, sy = 0;
+  if (!body) return; // 교환 메모가 하나도 없을 때
   body.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   body.addEventListener('touchend', (e) => { // 좌우로 밀면 이전/다음 메모
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
@@ -2357,7 +2384,7 @@ const actions = {
   close: closeSheet,
   overlay: (el, e) => { if (e.target === el) closeSheet(); },
   toMonth: () => go('month'),
-  toSearch: () => go('search'),
+  toSearch: () => (WIDE.matches ? deskSearch() : go('search')),
   toMemo: () => { closeSheet(); go('memo'); },
   toGallery: () => go('gallery'),
   toTimetable: () => { closeSheet(); go('timetable', { ttDate: todayStr() }); },
@@ -2547,6 +2574,7 @@ const actions = {
       const r = el.getBoundingClientRect(); const cl = (v) => Math.min(0.86, Math.max(0.14, v));
       placeSticker(s, { x: cl((e.clientX - r.left) / r.width), y: cl((e.clientY - r.top) / r.height) }); return;
     }
+    if (typeof deskKind === 'function' && deskKind() === 'gal') { const ph = photosOn(s)[0]; if (ph) { S.photoId = ph.id; render(false, true); } else photoDay(s); return; } // 노트북 갤러리: 그 날 대표 사진을 오른쪽에
     if (S.photoMode && !S.rangeStart) { photoDay(s); return; }
     if (S.rangeStart) { S.rangeStart = null; S.rangeEnd = null; render(); return; } // 다른 곳을 누르면 기간 선택 취소
     if (typeof deskKind === 'function' && deskKind()) { S.sel = s; render(); return; } // 노트북: 오른쪽 타임테이블만 바뀜
@@ -2871,7 +2899,7 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-lp
  */
 const WIDE = window.matchMedia('(min-width: 1100px)');
 const DESK = { month: 'cal', day: 'cal', list: 'cal', memo: 'memo', memoView: 'memo', timetable: 'tt', routine: 'tt', gallery: 'gal', photo: 'gal',
-  settings: 'set', colors: 'set', sync: 'set', pair: 'set', notifs: 'set', rules: 'set', weekly: 'one', diary: 'one' };
+  settings: 'set', colors: 'set', sync: 'set', pair: 'set', notifs: 'set', rules: 'set', weekly: 'one', diary: 'diary', search: 'cal' };
 const deskKind = () => (WIDE.matches ? DESK[S.screen] : null);
 WIDE.addEventListener('change', () => render(true));
 function deskRail(kind) {
@@ -2887,6 +2915,7 @@ function deskRail(kind) {
 }
 function deskRender(kind, scrollTop) {
   if (kind === 'cal') {
+    if (S.screen === 'search') setTimeout(deskSearch, 0);
     if (S.screen !== 'month') { S.screen = 'month'; history.replaceState({ screen: 'month', sel: S.sel }, ''); }
     S.ttDate = S.sel || todayStr();
     app.innerHTML = `<div class="dk">${deskRail('cal')}<aside class="dk-l">${SCREENS.list()}</aside><main class="dk-m">${SCREENS.month()}</main>
@@ -2905,19 +2934,37 @@ function deskRender(kind, scrollTop) {
     if (memo) bindTtMemo(memo);
     return;
   }
-  if (kind === 'gal') { // 사진 모음 | 고른 사진
+  if (kind === 'gal') { // 사진 모음 | 사진 달력 + 교환 메모 | 고른 사진
+    if (S.screen === 'photo') { S.screen = 'gallery'; history.replaceState({ screen: 'gallery', photoId: S.photoId }, ''); }
     const gl = galleryList();
-    if (!gl.some((g) => g.id === S.photoId) && gl[0]) S.photoId = gl[0].id;
-    app.innerHTML = `<div class="dk dk-gal">${deskRail('gal')}<aside class="dk-l">${SCREENS.gallery()}</aside><main class="dk-m">${gl.length ? SCREENS.photo() : `<div class="dk-empty">${ICON.nbPhoto}<p>아직 사진이 없어요</p><button class="dk-cta" data-act="addPhotos">사진 올리기</button></div>`}</main></div>`;
-    if (gl.length && after.photo) after.photo();
+    if (!db.gallery.some((g) => g.id === S.photoId) && gl[0]) S.photoId = gl[0].id;
+    const pm = S.photoMode; S.photoMode = true;
+    const { y, m } = S.month; const mk = `${y}-${pad(m + 1)}`;
+    const dys = diaryEntries().filter((x) => x.date.startsWith(mk)).slice().reverse().slice(0, 4);
+    app.innerHTML = `<div class="dk dk-gal">${deskRail('gal')}<aside class="dk-l">${SCREENS.gallery()}</aside>
+      <main class="dk-m"><div class="gcal">${SCREENS.month()}
+        <div class="gc-dy"><div class="gc-h">교환 메모</div><div class="gc-row">${dys.length ? dys.map((x) => `<button class="gc-card" data-act="openDiary" data-date="${x.date}"><span>${fmtDate(x.date)} · ${esc(whoName(x.owner))}</span><b>${esc(x.text || x.memo || '')}</b></button>`).join('') : '<p class="gc-none">이 달의 교환 메모가 없어요 · 날짜를 꾹 눌러 남겨 보세요</p>'}</div></div></div></main>
+      <aside class="dk-r">${deskPhoto()}</aside></div>`;
+    if (after.month) after.month(scrollTop);
+    S.photoMode = pm;
+    const ph = db.gallery.find((g) => g.id === S.photoId);
+    if (ph) $$(`.dk-m .cell[data-date="${ph.date}"]`).forEach((n) => n.classList.add('dk-sel'));
     $$(`.dk-l .g-item[data-id="${S.photoId}"]`).forEach((n) => n.classList.add('dk-on'));
     return;
   }
-  if (kind === 'set') { // 설정 메뉴 | 고른 설정
-    const sub = S.screen !== 'settings';
-    app.innerHTML = `<div class="dk dk-set">${deskRail('set')}<aside class="dk-l">${SCREENS.settings()}</aside><main class="dk-m">${sub ? SCREENS[S.screen]() : `<div class="dk-empty">${ICON.nbSet}<p>왼쪽에서 바꿀 것을 골라 주세요</p></div>`}</main></div>`;
-    if (after.settings) after.settings(scrollTop);
-    if (sub && after[S.screen]) after[S.screen](scrollTop);
+  if (kind === 'set') { // 설정 메뉴 | 고른 설정 (알림은 알림 목록 | 알림 받을 것)
+    const nt = S.screen === 'notifs';
+    const main = S.screen === 'settings' ? SCREENS.myinfo() : nt ? deskNotifList() : SCREENS[S.screen]();
+    app.innerHTML = `<div class="dk dk-set ${nt ? 'three' : ''}">${deskRail('set')}<aside class="dk-l">${deskSetMenu()}</aside><main class="dk-m">${main}</main>${nt ? `<aside class="dk-r">${SCREENS.notifs()}</aside>` : ''}</div>`;
+    if (S.screen !== 'settings' && !nt && after[S.screen]) after[S.screen](scrollTop);
+    return;
+  }
+  if (kind === 'diary') { // 교환 메모 목록 | 크게 보기
+    S.memoTab = 'swap';
+    const mv = S.memoView; S.memoView = 'list';
+    app.innerHTML = `<div class="dk dk-memo dk-diary">${deskRail('memo')}<aside class="dk-l">${SCREENS.memo()}</aside><main class="dk-m">${deskDiary()}</main></div>`;
+    S.memoView = mv;
+    $$(`.dk-l [data-date="${S.diaryDate}"]`).forEach((n) => n.classList.add('dk-on'));
     return;
   }
   if (kind === 'one') { // WEEKLY · 교환 메모: 버튼 줄 옆에 한 화면
@@ -3046,7 +3093,7 @@ function ttMemoPanel(e) {
     <div class="dk-head-row"><div class="dk-head"><span>일정 메모 · ${esc(when)}</span><b>${esc(e.title)}</b></div><span class="dk-sp"></span><button class="dk-ib" data-act="ttMemoClose" aria-label="메모 닫기">${ICON.x}</button></div>
     ${mine ? `<textarea id="ttm-text" class="dk-ttm-text" placeholder="이 일정에 대한 메모를 적어 보세요">${esc(e.memo || '')}</textarea>`
     : `<div class="dk-ttm-text ro">${e.memo ? esc(e.memo) : `${esc(you().name)}가 남긴 메모가 없어요`}</div>`}
-    <div class="dk-foot"><span id="ttm-state">${mine ? '쓰는 대로 저장돼요' : '볼 수만 있어요'}</span></div>
+    <div class="dk-foot"><span id="ttm-state">${mine ? '쓰는 대로 저장돼요' : '볼 수만 있어요'}</span>${mine ? '<button class="dk-cta" data-act="ttMemoSave">저장</button>' : ''}</div>
   </section>`;
 }
 function bindTtMemo(e) {
@@ -3055,6 +3102,224 @@ function bindTtMemo(e) {
   ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(commit, 600); const st = $('#ttm-state'); if (st) st.textContent = '쓰는 중…'; });
   ta.addEventListener('blur', commit);
 }
+/* ===== 노트북 화면 v75: 캔버스 시안 그대로 ===== */
+const CAL_SVG = '<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const cmtsHTML = (cs) => cs.map((c) => `<div class="dk-cm"><i class="${c.by === ME ? 'me' : 'you'}">${esc(whoName(c.by).slice(0, 1))}</i><div><small>${esc(whoName(c.by))} · ${ago(c.at)}</small><p>${esc(c.text)}</p></div></div>`).join('');
+const cformHTML = (kind) => `<form class="dk-cform" data-form="${kind}"><input name="text" placeholder="댓글 남기기…" autocomplete="off" enterkeyhint="send" /><button class="dk-cta" type="submit">남기기</button></form>`;
+
+/* 갤러리 오른쪽: 고른 사진 */
+function deskPhoto() {
+  const g = db.gallery.find((x) => x.id === S.photoId);
+  if (!g) return `<div class="dk-empty">${ICON.nbPhoto}<p>아직 사진이 없어요</p><button class="dk-cta" data-act="addPhotos">사진 올리기</button></div>`;
+  const mine = g.owner === ME; const cs = g.comments || [];
+  const likes = Object.values(g.likes || {}).filter(Boolean).length; const liked = !!(g.likes && g.likes[ME]);
+  const rep = g.onCal && (photosOn(g.date)[0] || {}).id === g.id;
+  return `<section class="screen dk-pv">
+    <div class="dk-head-row"><div class="dk-head"><span>고른 사진</span><b>${fmtDate(g.date)}</b></div><span class="dk-sp"></span>
+      ${mine ? `<button class="dk-ib" data-act="pvDelete" aria-label="사진 삭제">${ICON.trash}</button><button class="dk-ib" data-act="pvMemo" aria-label="사진 정보 고치기">${ICON.dots}</button>` : ''}</div>
+    <div class="scroll dk-pv-body">
+      <div class="dk-pv-img"><img src="${g.src || g.img}" alt="" /></div>
+      ${g.caption ? `<p class="dk-pv-cap">${esc(g.caption)}</p>` : ''}
+      <dl class="dk-kv"><div><dt>올린 사람</dt><dd>${esc(whoName(g.owner))}</dd></div>
+        <div><dt>올린 시간</dt><dd>${g.at ? `${fmtDate(ymd(new Date(g.at)))} ${clockLabel(g.at)}` : '-'}</dd></div>
+        <div><dt>달력에 붙이기</dt><dd class="${g.onCal ? 'ac' : ''}">${g.onCal ? (rep ? '대표 사진' : '붙였어요') : '안 붙였어요'}</dd></div></dl>
+      <div class="dk-react"><button class="pv-like ${liked ? 'on' : ''}" data-act="pvLike" aria-label="좋아요">${ICON.heart}</button><span>좋아요 ${likes}개 · 댓글 ${cs.length}개</span></div>
+      <div class="dk-cms">${cmtsHTML(cs)}</div>
+    </div>
+    ${cformHTML('photoCmt')}
+  </section>`;
+}
+
+/* 교환 메모 크게 보기: 사진 | 줄글 · 하트 · 댓글 */
+function deskDiary() {
+  const all = diaryEntries().slice().reverse();
+  const x = all.find((y) => y.date === S.diaryDate) || all[all.length - 1];
+  if (!x) return `<div class="dk-empty">${ICON.nbMemo}<p>아직 교환 메모가 없어요<br/>갤러리 달력에서 날짜를 꾹 눌러 남겨 보세요</p><button class="dk-cta" data-act="toGallery">갤러리로</button></div>`;
+  S.diaryDate = x.date;
+  const i = all.indexOf(x); const prev = all[i - 1], next = all[i + 1];
+  const photos = photosOn(x.date); const cs = x.comments || [];
+  const likes = Object.values(x.likes || {}).filter(Boolean).length; const liked = !!(x.likes && x.likes[ME]);
+  return `<div class="dk-doc dk-dy">
+    <div class="dk-top"><div class="dk-head"><span>교환 메모 · ${fmtDate(x.date)}${x.at ? ' ' + clockLabel(x.at) : ''} · ${esc(whoName(x.owner))}${x.editedAt ? ' · 수정됨' : ''}</span><b>${esc(x.text || fmtDate(x.date))}</b></div>
+      <div class="dk-act"><button class="dk-ib" data-act="diaryGo" data-date="${prev ? prev.date : ''}" ${prev ? '' : 'disabled'} aria-label="이전 메모">${ICON.left}</button><button class="dk-ib" data-act="diaryGo" data-date="${next ? next.date : ''}" ${next ? '' : 'disabled'} aria-label="다음 메모">${ICON.right}</button><button class="dk-ib" data-act="diaryEdit" aria-label="고치기">${ICON.dots}</button></div></div>
+    <div class="dy-cols ${photos.length ? '' : 'nophoto'}">
+      ${photos.length ? `<div class="dy-grid n${Math.min(photos.length, 3)}">${photos.slice(0, 5).map((g) => `<button data-act="openPhoto" data-id="${g.id}"><img src="${g.src || g.img}" alt="" /></button>`).join('')}</div>` : ''}
+      <div class="dy-side">
+        <div class="scroll dy-scroll">
+          <div class="dy-body">${x.memo ? esc(x.memo) : '<span class="muted">메모가 없어요 · 오른쪽 위 ··· 로 적을 수 있어요</span>'}</div>
+          <div class="dk-react"><button class="pv-like dy-heart ${liked ? 'on' : ''}" data-act="diaryLike" aria-label="하트">${ICON.heart}</button><span>좋아요 ${likes}개 · 댓글 ${cs.length}개</span></div>
+          <div class="dk-cms">${cmtsHTML(cs)}</div>
+        </div>
+        ${cformHTML('diaryCmt')}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* 설정 왼쪽: 묶음 메뉴 */
+function deskSetMenu() {
+  const cur = S.screen;
+  const it = (act, label, key, val = '', cls = '') => `<button class="sm-it ${cur === key ? 'on' : ''} ${cls}" data-act="${act}">${label}${val ? `<span>${val}</span>` : ''}</button>`;
+  return `<section class="screen dk-setm">${topbar('설정', '', 'nneow')}<div class="scroll">
+    <div class="sm-g">우리</div>${it('toSettings', '내 정보', 'settings', esc(me().name))}${it('toPair', '상대와 연결', 'pair', cloudLabel())}${it('toRules', '규칙서', 'rules')}${it('toColors', '색', 'colors')}
+    <div class="sm-g">알림 · 위젯</div>${it('toNotifs', '알림', 'notifs', `${Object.values(notifPrefs()).filter(Boolean).length}개 받는 중`)}${it('widgetSheet', '위젯 링크', '-', '홈 화면 위젯용')}${it('toSync', '다른 캘린더', 'sync')}
+    <div class="sm-g">사진 · 데이터</div>${CLOUD ? it('recoverPhotos', '예전 사진 되찾기', '-') : it('openPartnerTab', '상대 화면 열기', '-', '같은 기기 미리보기')}${CLOUD ? '' : it('resetAll', '모든 데이터 초기화', '-', '', 'danger')}
+  </div></section>`;
+}
+
+/* 설정 오른쪽 처음 화면: 내 정보 */
+SCREENS.myinfo = () => {
+  const u = me();
+  const base = ['#e0707c', '#f5a94a', '#6dbb6d', '#5b8def'];
+  const sw = (k) => { const cur = u.colors[k]; const cs = base.includes(cur) ? base : [cur, ...base];
+    return cs.map((c) => `<button class="mi-dot ${c === cur ? 'on' : ''}" style="--c:${c}" data-act="myColor" data-k="${k}" data-c="${c}" aria-label="${CAT[k]} 색"></button>`).join('') + `<button class="mi-more" data-act="pickColor" data-k="${k}">직접</button>`; };
+  const seg = (k, opts, cur) => `<div class="mi-seg">${Object.entries(opts).map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-act="mySet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const nOn = 'Notification' in window && Notification.permission === 'granted' && !notifOff();
+  return `<section class="screen dk-mi">${topbar('내 정보', '', '상대에게 보이는 내 이름과 색')}<div class="scroll">
+    <div class="mi-card">
+      <button class="mi-row" data-act="editNames"><i class="mi-av" style="--c:${u.colors.schedule}">${esc(u.name.slice(0, 1))}</i><span class="mi-l"><b>이름</b><small>LIST와 메모에 보여요 · 상대는 ${esc(you().name)}</small></span><span class="mi-v">${esc(u.name)}</span>${ICON.right}</button>
+      <div class="mi-row"><span class="mi-l"><b>내 일정 색</b></span><span class="mi-dots">${sw('schedule')}</span></div>
+      <div class="mi-row"><span class="mi-l"><b>함께 하는 일정 색</b><small>둘 다 보는 일정</small></span><span class="mi-dots">${sw('shared')}</span></div>
+      <div class="mi-row"><span class="mi-l"><b>화면</b><small>밝은 화면 · 어두운 화면</small></span>${seg('theme', THEMES, u.theme)}</div>
+      <div class="mi-row"><span class="mi-l"><b>글자 크기</b></span>${seg('fs', SIZES, u.fs || 1)}</div>
+      <button class="mi-row" data-act="pickFont"><span class="mi-l"><b>글씨체</b></span><span class="mi-v">${FONTS[u.font]?.label || ''}</span>${ICON.right}</button>
+    </div>
+    <div class="mi-card">
+      <button class="mi-row" data-act="toggleAccess"><span class="mi-l"><b>상대방 접근 허용</b><small>${esc(you().name)}가 내 일정에 메모를 남기고 스티커를 붙일 수 있어요</small></span><span class="switch ${u.allowAccess ? 'on' : ''}"></span></button>
+      <button class="mi-row" data-act="askNotif"><span class="mi-l"><b>알림 허용</b><small>이 기기에서 알림 받기</small></span><span class="switch ${nOn ? 'on' : ''}"></span></button>
+      <button class="mi-row" data-act="refreshWx"><span class="mi-l"><b>날씨 새로고침</b></span><span class="mi-v">${wx ? (wx.gps ? 'GPS 위치' : '서울 기준') : '-'}</span>${ICON.right}</button>
+    </div>
+    <p class="note">nneow · 지금 <b>${esc(u.name)}</b>(으)로 사용 중이에요. ${CLOUD ? '상대 휴대폰과 실시간으로 공유되고 있어요.' : '아직 상대 휴대폰과 연결되지 않아 이 기기 안에만 저장돼요.'}</p>
+  </div></section>`;
+};
+
+/* 알림 목록 (노트북: 가운데 칸) */
+function deskNotifList() {
+  const list = db.notifs.filter((n) => n.to === ME).sort((a, b) => b.at - a.at).slice(0, 80);
+  const un = list.filter((n) => !n.read).length;
+  return `<section class="screen dk-nl">${topbar('알림', un ? '<button class="dk-cta ghost" data-act="notifAllRead">모두 읽음</button>' : '', un ? `새 알림 ${un}개` : '새 알림 없음')}<div class="scroll">
+    ${list.length ? `<div class="nl-list">${list.map((n) => `<button class="nl-row ${n.read ? '' : 'unread'}" data-act="notifOpen" data-id="${n.id}"><i class="nl-av ${n.from === ME ? 'me' : 'you'}">${esc(whoName(n.from).slice(0, 1))}</i><span class="nl-t"><b>${esc(n.title || n.text)}</b><small>${esc(n.body || '')}</small></span><span class="nl-at">${ago(n.at)}</span><span class="nl-dot"></span></button>`).join('')}</div>`
+    : '<div class="empty">아직 받은 알림이 없어요</div>'}
+  </div></section>`;
+}
+
+/* 규칙서 (노트북): 줄마다 고치기 */
+let rlBase = null;
+function deskRulesBind() {
+  const ol = $('#rl-list'); let timer;
+  if (rlBase == null) rlBase = (db.settings.rules || {}).text || '';
+  const read = () => $$('.rl-in', ol).map((i) => i.value.trim()).filter(Boolean).map((v, i) => `${i + 1}. ${v}`).join('\n');
+  const commit = () => {
+    clearTimeout(timer); const v = read();
+    if (v === ((db.settings.rules || {}).text || '')) return;
+    db.settings.rules = { text: v, by: ME, at: Date.now() }; save();
+    const m = $('#rules-meta'); if (m) m.textContent = '저장했어요';
+  };
+  const redraw = (k) => { commit(); render(false); const ins = $$('.rl-in'); const f = ins[Math.max(0, Math.min(k, ins.length - 1))]; if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } };
+  ol.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(commit, 700); });
+  ol.addEventListener('keydown', (e) => {
+    const i = e.target.closest('.rl-in'); if (!i || e.isComposing) return;
+    const ins = $$('.rl-in', ol); const k = ins.indexOf(i);
+    if (e.key === 'Enter') { e.preventDefault(); if (i.closest('.new')) { if (i.value.trim()) redraw(k + 1); } else if (ins[k + 1]) ins[k + 1].focus(); }
+    else if (e.key === 'Backspace' && !i.value && !i.closest('.new')) { e.preventDefault(); i.closest('li').remove(); redraw(k - 1); }
+    else if (e.key === 'ArrowDown' && ins[k + 1]) { e.preventDefault(); ins[k + 1].focus(); }
+    else if (e.key === 'ArrowUp' && ins[k - 1]) { e.preventDefault(); ins[k - 1].focus(); }
+  });
+  ol.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && ol.contains(e.relatedTarget)) return;
+    setTimeout(() => {
+      const cur = $('#rl-list'); if (cur && cur.contains(document.activeElement)) return; // 줄을 다시 그린 뒤에도 아직 고치는 중
+      if (cur === ol || !cur) commit();
+      const v = (db.settings.rules || {}).text || '';
+      if (rlBase != null && v !== rlBase) { notify('rules', `${me().name}님이 규칙서를 고쳤어요: ${(rulesLines()[0] || '(비어 있음)').slice(0, 40)}`); save(); }
+      rlBase = cur ? v : null;
+      if (renderQuiet) { renderQuiet = false; render(false, true); }
+    }, 0);
+  });
+}
+
+/* 검색 (노트북): 달력 위에 뜨는 창 · Ctrl/⌘ K */
+function deskSearch() {
+  S.palTab = S.palTab || 'all'; S.palIdx = 0;
+  openSheet(`<div class="pal-in">${ICON.search}<input id="pal-q" placeholder="일정, 메모, 사진 검색" value="${esc(S.query || '')}" autocomplete="off" /><kbd>esc</kbd></div>
+    <div class="pal-tabs" id="pal-tabs"></div><div class="pal-res" id="pal-res"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 고르기</span><span><kbd>↵</kbd> 열기</span><span class="sp"></span><span><kbd>Ctrl</kbd><kbd>K</kbd> 어디서나 검색</span></div>`, {
+    center: true,
+    bind: (sh) => {
+      sh.classList.add('dk-pal'); const q = $('#pal-q', sh);
+      q.addEventListener('input', () => { S.query = q.value; S.palIdx = 0; palDraw(sh); });
+      q.addEventListener('keydown', (e) => {
+        const rows = $$('.pal-row', sh);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!rows.length) return; S.palIdx = (S.palIdx + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; palMark(sh); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const r = rows[S.palIdx]; if (r) r.click(); }
+      });
+      palDraw(sh); setTimeout(() => { q.focus(); q.select(); }, 30);
+    },
+  });
+}
+function palMark(sh) { const rows = $$('.pal-row', sh); rows.forEach((r, i) => r.classList.toggle('on', i === S.palIdx)); if (rows[S.palIdx]) rows[S.palIdx].scrollIntoView({ block: 'nearest' }); }
+function palDraw(sh) {
+  const q = (S.query || '').trim(); const tabs = $('#pal-tabs', sh), res = $('#pal-res', sh);
+  if (!q) { tabs.innerHTML = ''; res.innerHTML = '<div class="pal-empty">찾고 싶은 일정, 메모, 사진을 적어 보세요</div>'; return; }
+  const { evs, memos, pics, dls } = searchData(q);
+  const n = { ev: evs.length + dls.length, memo: memos.length, pic: pics.length };
+  tabs.innerHTML = [['all', '전체', n.ev + n.memo + n.pic], ['ev', '일정', n.ev], ['memo', '메모', n.memo], ['pic', '사진', n.pic]].map(([k, l, c]) => `<button class="${S.palTab === k ? 'on' : ''}" data-t="${k}">${l} ${c}</button>`).join('');
+  $$('button', tabs).forEach((b) => { b.onclick = () => { S.palTab = b.dataset.t; S.palIdx = 0; palDraw(sh); $('#pal-q', sh).focus(); }; });
+  const t = S.palTab; const lim = (a) => a.slice(0, t === 'all' ? 5 : 60);
+  const when = (e) => (isTimed(e) ? `${timeLabel(e.startTime)}${e.endTime ? ' – ' + timeLabel(e.endTime) : ''}` : '하루 종일');
+  let h = '';
+  if ((t === 'all' || t === 'ev') && n.ev) {
+    h += '<div class="pal-g">일정</div>' + lim(evs).map((e) => `<button class="pal-row" data-act="palGo" data-k="day" data-date="${e.start}"><span class="pal-ico">${CAL_SVG}</span><span class="pal-t"><b><i class="pal-dot" style="--c:${colorOf(e)}"></i>${pinOf(e.id) ? '★ ' : ''}${hl(e.title, q)}</b><small>${e.owner === ME ? (e.shared ? '함께' : '나') : esc(you().name)} · ${when(e)}</small></span><span class="pal-at">${fmtDate(e.start)}</span><span class="pal-ent">↵</span></button>`).join('')
+      + lim(dls).map((d) => `<button class="pal-row" data-act="palGo" data-k="day" data-date="${d.to}"><span class="pal-ico">◢</span><span class="pal-t"><b>${hl(d.title, q)}</b><small>레드라인</small></span><span class="pal-at">${fmtDate(d.to)}까지</span><span class="pal-ent">↵</span></button>`).join('');
+  }
+  if ((t === 'all' || t === 'memo') && n.memo) {
+    h += '<div class="pal-g">메모</div>' + lim(memos).map((m) => `<button class="pal-row" data-act="palGo" data-k="memo" data-id="${m.id}"><span class="pal-ico">${ICON.nbMemo}</span><span class="pal-t"><b>${hl((m.text || '').split('\n')[0], q)}</b><small>${esc(whoName(m.owner))} · ${m.toPartner || m.owner !== ME ? '메모 모음' : '나만 보는 메모'}</small></span><span class="pal-at">${ago(m.createdAt)}</span><span class="pal-ent">↵</span></button>`).join('');
+  }
+  if ((t === 'all' || t === 'pic') && n.pic) {
+    h += `<div class="pal-g">사진</div><div class="pal-pics">${pics.slice(0, t === 'all' ? 8 : 40).map((g) => `<button class="pal-row pic" data-act="palGo" data-k="pic" data-id="${g.id}" aria-label="${esc(g.caption)}"><img src="${g.img}" alt="" /></button>`).join('')}</div>`;
+  }
+  res.innerHTML = h || '<div class="pal-empty">검색 결과가 없어요</div>';
+  palMark(sh);
+}
+
+/* 새 일정 · 일정 수정 (노트북): 가운데 창 */
+function deskEventHTML(e, isNew) {
+  return `<div class="ev-dk-head"><h3>${isNew ? '새 일정' : '일정 수정'}</h3><button class="dk-ib" data-act="close" aria-label="닫기">${ICON.x}</button></div>
+    <input id="e-title" class="ev-dk-title" placeholder="제목" value="${esc(e.title)}" autocomplete="off" />
+    <div class="ev-rows">
+      <div class="ev-row"><span>날짜</span><div><input type="date" id="e-start" class="date-pill" value="${e.start}" /><em>–</em><input type="date" id="e-end" class="date-pill" value="${e.end}" /></div></div>
+      <div class="ev-row"><span>시간</span><div><span id="e-times" class="ev-times" style="${e.allDay ? 'display:none' : ''}"><input type="time" id="e-st" class="date-pill" value="${e.startTime || '09:00'}" /><em>–</em><input type="time" id="e-et" class="date-pill" value="${e.endTime || '10:00'}" /></span><button type="button" class="switch pill ${e.allDay ? 'on' : ''}" id="e-allday">하루 종일</button></div></div>
+      <div class="ev-row"><span>누구</span><div><div class="seg sm" id="e-who"><button type="button" data-v="0" class="${e.shared ? '' : 'on'}">나</button><button type="button" data-v="1" class="${e.shared ? 'on' : ''}">함께</button></div><button type="button" class="switch ${e.shared ? 'on' : ''}" id="e-shared" style="display:none"></button><small>함께 = ${esc(you().name)}의 캘린더에도 보여요</small></div></div>
+      <div class="ev-row"><span>종류</span><div><div class="seg sm" id="e-type"><button type="button" data-v="schedule" class="${e.type === 'schedule' ? 'on' : ''}">일정</button><button type="button" data-v="plan" class="${e.type === 'plan' ? 'on' : ''}">계획</button></div></div></div>
+      <div class="ev-row"><span>마감</span><div><button type="button" class="switch pill ${e.deadline ? 'on' : ''}" id="e-deadline">◢ 데드라인</button><small>마지막 날에 표시</small></div></div>
+      <div class="ev-row top"><span>메모</span><div><textarea id="e-memo" rows="2" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div></div>
+    </div>
+    <div class="ev-foot">${isNew ? '' : '<button class="btn ghost ev-del" data-act="deleteEvent">삭제</button>'}<span class="sp"></span><button class="btn ghost" data-act="close">취소</button><button class="btn" data-act="saveEvent">${isNew ? '만들기' : '저장'}</button></div>`;
+}
+
+Object.assign(actions, {
+  ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d }); },
+  ttMemoSave: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); toast('저장했어요'); },
+  myColor: (el) => setColor(el.dataset.k, el.dataset.c),
+  mySet: (el) => { const k = el.dataset.k; me()[k] = k === 'fs' ? +el.dataset.v : el.dataset.v; save(); applyPrefs(); render(false, true); },
+  notifOpen: (el) => {
+    const n = db.notifs.find((x) => x.id === el.dataset.id); if (!n) return;
+    n.read = true; save(); const sc = NOTIF_GO[n.type];
+    if (sc) go(sc, sc === 'memo' ? { memoTab: n.type === 'bucket' ? 'bucket' : 'all' } : {}); else render(false, true);
+  },
+  notifAllRead: () => { db.notifs.forEach((n) => { if (n.to === ME) n.read = true; }); save(); render(false, true); },
+  palGo: (el) => {
+    closeSheet(); const k = el.dataset.k;
+    if (k === 'day') { actions.gotoDay(el); return; }
+    if (k === 'memo') { const m = db.memos.find((x) => x.id === el.dataset.id); if (!m) return; S.memoPrivate = m.owner === ME && !m.toPartner; go('memo', { memoId: m.id, memoTab: 'all' }); return; }
+    if (k === 'pic') go('gallery', { photoId: el.dataset.id });
+  },
+});
+document.addEventListener('keydown', (e) => {
+  if (!WIDE.matches) return;
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('.dk-pal')) deskSearch(); return; }
+  if (e.key === 'Escape' && $('.overlay')) { e.preventDefault(); closeSheet(); }
+});
 LONG.ttMemo = (el) => { S.ttMemo = el.dataset.id; render(false, true); const ta = $('#ttm-text'); if (ta) ta.focus(); };
 Object.assign(actions, {
   dkSave: (el) => {
@@ -3089,7 +3354,7 @@ document.addEventListener('submit', (e) => {
   const kind = f.dataset.form; const input = f.querySelector('input'); const v = input ? input.value.trim() : '';
   if (kind === 'diaryCmt') {
     const x = dayEntry(S.diaryDate);
-    if (x && v) { x.comments = [...(x.comments || []), { id: uid(), by: ME, text: v, at: Date.now() }]; if (x.owner !== ME) notify('memo', `${me().name}님이 교환 메모에 댓글을 달았어요: ${v}`); save(); render(false, false); diaryComments(); }
+    if (x && v) { x.comments = [...(x.comments || []), { id: uid(), by: ME, text: v, at: Date.now() }]; if (x.owner !== ME) notify('memo', `${me().name}님이 교환 메모에 댓글을 달았어요: ${v}`); save(); render(false, false); if (!deskKind()) diaryComments(); }
     return;
   }
   if (kind === 'photoCmt') {
