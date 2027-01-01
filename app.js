@@ -682,8 +682,8 @@ after.timetable = (fresh) => {
   }));
   /* 빈 칸을 잠깐 누르고 있다가 끌면 그 시간만큼 칠해지고, 손을 떼면 바로 이름만 적는 창 */
   const grid = $('#tt-grid'), lay = $('.tt-lay', grid); let timer = null, drag = null, sx = 0, sy = 0, auto = null, lastY = 0;
-  const cellAt = (x, y) => { const r = lay.getBoundingClientRect(); const col = Math.max(0, Math.min(5, Math.floor((x - r.left) / (r.width / 6)))); const row = Math.max(0, Math.min(23, Math.floor((y - r.top) / TT_ROW))); return (row + 1) * 60 + col * 10; };
-  const range = () => { let a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b) + 10; if (a >= 1440) { a -= 1440; b -= 1440; } else b = Math.min(b, 1440); return [a, b]; };
+  const cellAt = (x, y) => { const r = lay.getBoundingClientRect(); const col = Math.max(0, Math.min(11, Math.floor((x - r.left) / (r.width / 12)))); /* 5분 단위 */ const row = Math.max(0, Math.min(23, Math.floor((y - r.top) / TT_ROW))); return (row + 1) * 60 + col * 5; };
+  const range = () => { let a = Math.min(drag.a, drag.b), b = Math.max(drag.a, drag.b) + 5; if (a >= 1440) { a -= 1440; b -= 1440; } else b = Math.min(b, 1440); return [a, b]; };
   const paint = () => { const [a, b] = range(); lay.querySelectorAll('.tt-sel').forEach((n) => n.remove());
     lay.insertAdjacentHTML('beforeend', ttSegs(a, b).map((sg) => `<div class="tt-sel" style="--row:${sg.row};--x0:${sg.x0};--x1:${sg.x1}"></div>`).join('') + `<div class="tt-sel-t" style="--row:${ttSegs(a, b)[0].row};--x0:${ttSegs(a, b)[0].x0}">${hm(a)} – ${hm(b)}</div>`); };
   const stop = () => { clearTimeout(timer); timer = null; clearInterval(auto); auto = null; };
@@ -2392,7 +2392,12 @@ const actions = {
   ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); if (deskKind()) S.sel = S.ttDate; render(false, true); },
   ttNext: () => { S.ttDate = addDays(S.ttDate || todayStr(), 1); if (deskKind()) S.sel = S.ttDate; render(false, true); },
   ttToday: () => { S.ttDate = todayStr(); if (deskKind()) S.sel = S.ttDate; render(false, true); },
-  ttCell: (el) => { if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; } routineEditSheet(null, +el.dataset.m, false); },
+  ttCell: (el, e) => {
+    if (ttOwner() !== ME) { toast(`${you().name}의 타임 테이블은 볼 수만 있어요`); return; }
+    const r = el.getBoundingClientRect(); // 칸(10분)의 오른쪽 반을 누르면 5분 뒤부터
+    const half = e && e.clientX && r.width ? (e.clientX - r.left) >= r.width / 2 : false;
+    routineEditSheet(null, +el.dataset.m + (half ? 5 : 0), false);
+  },
   ttRoutine: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineSheet(r, S.ttDate || todayStr()); },
   rtAdd: () => routineEditSheet(null),
   rtOpenEdit: (el) => { const r = db.routines.find((x) => x.id === el.dataset.id); if (r) routineEditSheet(r); },
