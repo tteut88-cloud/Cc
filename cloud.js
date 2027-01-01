@@ -205,12 +205,25 @@ async function findCouple() {
   const { d, v } = list[0];
   return { cid: d.id, role: v.roles[u.uid], uid: u.uid, code: v.code || '', members: (v.members || []).length };
 }
+/* 혼자만 있는(상대가 안 들어온) 빈 캘린더 닫기: 초대 코드를 지워서 남이 들어오지 못하게 */
+async function closeSolo(cid, code) {
+  const u = auth.currentUser; if (!u) return;
+  if (code) await fs.collection('invites').doc(code).delete().catch(() => {});
+  await fs.collection('couples').doc(cid).update({
+    members: firebase.firestore.FieldValue.arrayRemove(u.uid),
+    [`roles.${u.uid}`]: firebase.firestore.FieldValue.delete(),
+    former: firebase.firestore.FieldValue.arrayUnion(u.uid),
+    endedAt: Date.now(),
+  });
+  try { localStorage.removeItem('nneow.couple.' + cid); } catch { /* 무시 */ }
+}
 /* 이 기기에 저장된 캘린더가 상대와 이어져 있지 않으면, 같은 계정의 '두 사람 캘린더'로 옮겨 감 */
 async function fixCouple(c) {
   const found = await findCouple().catch(() => null);
   if (!found || found.cid === c.cid || found.members < 2) return false;
   const cur = await fs.collection('couples').doc(c.cid).get().then((d) => (d.exists ? d.data() : null)).catch(() => null);
   if (cur && !cur.endedAt && (cur.members || []).length >= 2) return false; // 지금 것도 연결돼 있으면 그대로
+  if (cur && !cur.endedAt && (cur.members || []).length === 1) await closeSolo(c.cid, cur.code).catch(() => {});
   setInfo({ cid: found.cid, role: found.role, uid: found.uid, code: found.code });
   hooks.resetLocal(found.cid, null);
   return true;
@@ -234,6 +247,9 @@ async function pickCode(wanted) {
 
 async function createCouple(myName, wantedCode, carry) {
   const u = auth.currentUser; if (!u) throw new Error('로그인이 필요해요');
+  // 이 계정이 이미 상대와 이어진 캘린더가 있으면 새로 만들지 않고 그리로 감
+  const had = await findCouple().catch(() => null);
+  if (had && had.members >= 2) { setInfo({ cid: had.cid, role: had.role, uid: had.uid, code: had.code }); hooks.resetLocal(had.cid, null); return; }
   const code = await pickCode(cleanCode(wantedCode)); // 먼저 번호를 확인해서 빈 캘린더가 남지 않게
   const ref = fs.collection('couples').doc();
   await ref.set({ members: [u.uid], roles: { [u.uid]: 'a' }, code, createdAt: Date.now() });
@@ -412,7 +428,8 @@ function start(h) {
     if (c && !u) { st.status = 'signed-out'; hooks.onStatus(); return; }
     if (c && u && c.uid !== u.uid) setInfo(null); // 다른 계정으로 로그인: 예전 연결 기록은 버리고 이 계정의 연결을 찾음
     if (u && !info()) {
-      // 다른 기기에서 이미 연결해 둔 계정이면 자동으로 이어 붙임
+      // 다른 기기에서 이미 연결해 둔 계정이면 자동으로 이어 붙임 (찾는 동안에는 '새로 만들기'를 보여주지 않음)
+      st.status = 'finding'; hooks.onStatus();
       const found = await findCouple().catch(() => null);
       if (found) { setInfo({ cid: found.cid, role: found.role, uid: found.uid, code: found.code }); hooks.resetLocal(found.cid, null); return; }
       st.status = 'signed-in'; hooks.onStatus(); return;

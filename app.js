@@ -189,6 +189,10 @@ function save() {
 }
 ensureShape(db);
 try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* 용량 초과 시 무시 */ }
+// 정리: 지금 쓰지 않는 예전 캘린더의 기기 사본은 지움 (서버에 그대로 있고, 다시 연결하면 받아 옴)
+try { Object.keys(localStorage).filter((k) => k.startsWith('nneow.couple.') && k !== KEY).forEach((k) => localStorage.removeItem(k)); } catch { /* 무시 */ }
+// 정리: 안 쓰고 남은 빈 메모
+if (db.memos.some((m) => m.draft && !m.text && !m.image)) db.memos = db.memos.filter((m) => !(m.draft && !m.text && !m.image));
 
 /* 사용자: 기본은 'a'. ?as=b 로 상대방 시점 */
 const params = new URLSearchParams(location.search);
@@ -1541,6 +1545,8 @@ SCREENS.pair = () => {
       <div class="pair-actions"><button class="btn danger block" data-act="leavePair">상대와 연결 끊기</button>
       <button class="btn ghost block" data-act="unpair">이 기기에서 로그아웃</button></div>
       <p class="note"><b>연결 끊기</b>: 두 사람 모두 연결이 끊기고, 새 초대 코드로 다시 연결할 수 있어요. 지금까지의 일정·메모는 이 기기에 보관돼서 다시 연결할 때 가져올 수 있어요.<br/><b>로그아웃</b>: 이 기기에서만 나가요. 같은 계정으로 다시 로그인하면 그대로 이어져요.</p>`;
+  } else if (c.status === 'finding') {
+    body = `<div class="pair-hero"><b>연결했던 캘린더를 찾는 중…</b><span>${esc(c.email || '')} 계정으로 예전에 연결한 캘린더가 있으면 바로 이어져요</span></div>`;
   } else if (c.status === 'signed-in') {
     body = `<div class="pair-who">${esc(c.email || '로그인됨')}로 로그인했어요</div>
       <div class="field" style="padding:16px 20px 0"><label>내 이름</label><input id="p-name" maxlength="12" value="${esc(me().name === '나' || me().name === '상대' ? '' : me().name)}" placeholder="상대에게 보일 이름" /></div>
@@ -3158,8 +3164,8 @@ function deskDiary() {
   const photos = photosOn(x.date); const cs = x.comments || [];
   const likes = Object.values(x.likes || {}).filter(Boolean).length; const liked = !!(x.likes && x.likes[ME]);
   return `<div class="dk-doc dk-dy">
-    <div class="dk-top"><div class="dk-head"><span>교환 메모 · ${fmtDate(x.date)}${x.at ? ' ' + clockLabel(x.at) : ''} · ${esc(whoName(x.owner))}${x.editedAt ? ' · 수정됨' : ''}</span><b>${esc(x.text || fmtDate(x.date))}</b></div>
-      <div class="dk-act"><button class="dk-ib" data-act="diaryGo" data-date="${prev ? prev.date : ''}" ${prev ? '' : 'disabled'} aria-label="이전 메모">${ICON.left}</button><button class="dk-ib" data-act="diaryGo" data-date="${next ? next.date : ''}" ${next ? '' : 'disabled'} aria-label="다음 메모">${ICON.right}</button><button class="dk-ib" data-act="diaryEdit" aria-label="고치기">${ICON.dots}</button></div></div>
+    <div class="dk-top"><div class="dk-head"><span>교환 메모 · ${fmtDate(x.date)}${x.at ? ' ' + clockLabel(x.at) : ''} · ${esc(whoName(x.owner))}${x.editedAt ? ' · 수정됨' : ''}</span><b class="dk-navt"><button class="dk-nb" data-act="diaryGo" data-date="${prev ? prev.date : ''}" ${prev ? '' : 'disabled'} aria-label="이전 메모">${ICON.left}</button><em>${esc(x.text || fmtDate(x.date))}</em><button class="dk-nb" data-act="diaryGo" data-date="${next ? next.date : ''}" ${next ? '' : 'disabled'} aria-label="다음 메모">${ICON.right}</button></b></div>
+      <div class="dk-act"><button class="dk-ib" data-act="diaryEdit" aria-label="고치기">${ICON.dots}</button></div></div>
     <div class="dy-cols ${photos.length ? '' : 'nophoto'}">
       ${photos.length ? `<div class="dy-grid n${Math.min(photos.length, 3)}">${photos.slice(0, 5).map((g) => `<button data-act="openPhoto" data-id="${g.id}"><img src="${g.src || g.img}" alt="" /></button>`).join('')}</div>` : ''}
       <div class="dy-side">

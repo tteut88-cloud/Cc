@@ -1331,8 +1331,8 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 
 /* ===== v70 노트북 화면 (가로 1100px 이상) ===== */
 html.desk #app { max-width: none; border: 0; }
-.dk { --r: 12px; --rs: 6px; display: grid; grid-template-columns: 76px 320px minmax(0, 1fr) 380px; height: 100dvh; min-height: 0; }
-.dk.dk-memo { grid-template-columns: 76px 380px minmax(0, 1fr); }
+.dk { --r: 12px; --rs: 6px; --c-rail: 76px; --c-side: 340px; display: grid; grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); height: 100dvh; min-height: 0; }
+.dk.dk-memo { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr); }
 .dk > * { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .dk .bottombar { display: none; }
 .dk .screen { height: 100%; padding-top: 0; }
@@ -1404,11 +1404,11 @@ html.desk #app { max-width: none; border: 0; }
 /* ===== v72 노트북 화면: 모든 칸을 같은 틀로 (캔버스 시안) =====
  * 칸마다 위에서 30 떨어진 높이 70 머리줄, 큰 제목 34, 버튼은 오른쪽 아래에 맞춤
  * 옆 칸 좌우 여백 24, 가운데 칸 28 */
-.dk.dk-tt { grid-template-columns: 76px 320px minmax(0, 1fr); }
-.dk.dk-tt.with-panel { grid-template-columns: 76px 320px minmax(0, 1fr) 400px; }
-.dk.dk-gal { grid-template-columns: 76px 380px minmax(0, 1fr); }
-.dk.dk-set { grid-template-columns: 76px 320px minmax(0, 1fr); }
-.dk.dk-one { grid-template-columns: 76px minmax(0, 1fr); }
+.dk.dk-tt { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr); }
+.dk.dk-tt.with-panel { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); }
+.dk.dk-gal { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); }
+.dk.dk-set { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr); }
+.dk.dk-one { grid-template-columns: var(--c-rail) minmax(0, 1fr); }
 .dk-rail { padding: 28px 0 22px; }
 .dk-logo { width: 48px; height: 48px; margin: 0; display: grid; place-items: center; }
 .dk-logo img { width: 30px; height: 30px; border-radius: 8px; }
@@ -1418,9 +1418,9 @@ html.desk #app { max-width: none; border: 0; }
 .dk .topbar > div { display: flex; align-items: center; gap: 6px; }
 .dk .topbar [data-act="back"] { display: none; }
 .dk .topbar h1 { flex: 1; min-width: 0; text-align: left; font-size: 34px; font-weight: 900; line-height: 42px; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dk .topbar h1 .wk-title { gap: 8px; }
-.dk .topbar h1 .wk-title button { order: 2; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 12px; justify-content: center; align-items: center; }
-.dk .topbar h1 .wk-title span { order: 1; margin-right: 4px; }
+.dk .topbar h1 .wk-title { display: inline-flex; width: auto; height: 36px; align-items: center; gap: 8px; }
+.dk .topbar h1 .wk-title button { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 12px; justify-content: center; align-items: center; }
+.dk .topbar h1 .wk-title span { flex: none; } /* ‹ 날짜 › : 버튼 · 날짜 · 버튼 순서 그대로 */
 .dk .topbar .icon-btn { width: 40px; height: 40px; }
 .dk .screen > .scroll { padding-top: 14px; }
 /* LIST */
@@ -1530,8 +1530,6 @@ html.desk #app { max-width: none; border: 0; }
 .dk .month-head .smile-btn, .dk .month-head .mh-right .icon-btn { width: 36px; height: 36px; opacity: .75; }
 .dk .month-head .smile-btn svg, .dk .month-head .mh-right svg { width: 22px; height: 22px; }
 /* 고른 날: ‹ › 오른쪽 끝 */
-.dk:not(.dk-tt) .dk-r .topbar h1 .wk-title { display: flex; width: 100%; }
-.dk:not(.dk-tt) .dk-r .topbar h1 .wk-title span { flex: 1; }
 /* 상대의 오늘 (볼 수만) */
 .dk .todo.ro { display: flex; align-items: center; gap: 12px; }
 .dk .todo.ro .chk { pointer-events: none; }
@@ -1579,7 +1577,6 @@ html.desk #app { max-width: none; border: 0; }
 .dk-cform input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; }
 .dk-cform .dk-cta { height: 40px; }
 /* 갤러리: 사진 | 사진 달력 | 고른 사진 */
-.dk.dk-gal { grid-template-columns: 76px 380px minmax(0, 1fr) 320px; }
 .dk-gal .dk-l .topbar h1 .gal-name { display: block; }
 .dk-gal .dk-l .g-filter { margin: 12px 24px 0; padding: 3px; gap: 2px; background: var(--soft); border-radius: 12px; }
 .dk-gal .dk-l .g-filter button { flex: 1; padding: 7px 0; border-radius: 9px; background: none; font-size: 12px; }
@@ -1653,7 +1650,7 @@ button.mi-row:hover { background: var(--soft); }
 .rl-in::placeholder { color: var(--muted); }
 .rl-note { max-width: 640px; margin: 10px 2px 0; font-size: 11px; color: var(--muted); }
 /* 알림: 알림 목록 | 알림 받을 것 */
-.dk.dk-set.three { grid-template-columns: 76px 320px minmax(0, 1fr) 360px; }
+.dk.dk-set.three { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); }
 .nl-list { max-width: 760px; display: flex; flex-direction: column; }
 .nl-row { all: unset; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .nl-row:hover { background: var(--soft); }
@@ -1748,17 +1745,11 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-gal .dk-m .cell.pmode .num-wrap, .dk-gal .dk-m .cell.pmode .ptitle { position: relative; z-index: 1; }
 .dk-gal .dk-m .cell.pmode:has(.cell-photo) .num { background: rgba(255,255,255,.85); border-radius: 8px; padding: 0 5px; }
 .dk .hour.wk .lbl { font-size: 11px; }
-/* v76 타임테이블: ‹ 1월 1일 (금) › */
-.dk-tt .dk-m .topbar h1 .wk-title button:first-child { order: 0; }
-.dk-tt .dk-m .topbar h1 .wk-title span { order: 1; margin: 0 4px; }
-.dk-tt .dk-m .topbar h1 .wk-title button:last-child { order: 2; }
 /* v77 그리드 맞추기: 모든 칸 머리줄 아래 끝 88, 내용 시작 102, 옆 칸 24 · 가운데 28 */
 .dk-l .list-screen { padding-top: 36px; }
 .dk .list-title-row { height: 34px; margin-top: 2px; padding-bottom: 0; align-items: center; }
 .dk-l .list-screen > .scroll, .dk-l #list-scroll { margin-top: 0; }
 .dk-l .todo-list { border-top: 1px solid var(--line); }
-.dk .topbar h1 .wk-title { height: 34px; align-items: center; }
-.dk .topbar h1 .wk-title button { width: 34px; height: 34px; }
 .dk .wk-range { height: 32px; vertical-align: 4px; }
 .dk-gal .dk-l .topbar h1 .gal-name { display: inline; }
 .dk-memo .dk-l .memo-tabs { margin-top: 14px; }
@@ -1771,12 +1762,130 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-l #list-scroll > .todo-list:first-child, .dk-l #list-scroll > :first-child { margin-top: 0; }
 .dk-gal .dk-l .g-filter { margin-top: 14px; }
 .dk .wk-screen > .wk-head { margin-top: 14px; }
-/* v80 왼쪽 칸 너비를 모든 화면에서 340으로 */
-.dk { grid-template-columns: 76px 340px minmax(0, 1fr) 340px; }
-.dk.dk-memo { grid-template-columns: 76px 340px minmax(0, 1fr); }
-.dk.dk-tt { grid-template-columns: 76px 340px minmax(0, 1fr); }
-.dk.dk-tt.with-panel { grid-template-columns: 76px 340px minmax(0, 1fr) 400px; }
-.dk.dk-gal { grid-template-columns: 76px 340px minmax(0, 1fr) 320px; }
-.dk.dk-set { grid-template-columns: 76px 340px minmax(0, 1fr); }
-.dk.dk-set.three { grid-template-columns: 76px 340px minmax(0, 1fr) 360px; }
-.dk.dk-one { grid-template-columns: 76px minmax(0, 1fr); }
+/* ===== v84 디자인 체계 (노트북) =====
+   칸: 레일 76 · 옆 칸 340 · 가운데(나머지) · 세부 칸 340
+   글자: 10 촘촘한 칸 · 12 보조 · 14 본문 · 17 소제목 · 28 제목 (굵기 500 · 700 · 900)
+   버튼: ＋ 40×40 (＋ 18) · ‹ › 36×36 */
+/* ＋ 버튼: 어디서나 같은 크기의 ＋ */
+.dk .dk-plus { font-size: 0; }
+.dk .dk-plus::before { content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat; }
+.dk .dk-plus svg { display: none; }
+/* 달력 머리줄: ‹ 2027년 1월 › · (표정 · 검색 · 데이트)는 오른쪽 */
+.dk .month-head { position: relative; align-items: flex-end; }
+.dk .month-head [data-act="prevMonth"] { order: 0; margin-left: 0; }
+.dk .month-head .month-title { order: 1; flex: none; margin: 0 4px; }
+.dk .month-head [data-act="nextMonth"] { order: 2; }
+.dk .month-head .smile-btn { order: 3; margin-left: auto; }
+.dk .month-head .mh-right { order: 4; }
+.dk .month-head .month-title .mh-sm { position: absolute; left: 28px; top: 30px; margin: 0; }
+.dk .month-head [data-act="prevMonth"], .dk .month-head [data-act="nextMonth"] { margin-bottom: -1px; }
+/* 고른 날 · 타임테이블: ‹ 1월 1일 (금) › */
+/* 교환 메모: ‹ 제목 › */
+.dk-navt { display: flex !important; align-items: center; gap: 10px; min-width: 0; }
+.dk-navt em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-nb { all: unset; cursor: pointer; flex: none; width: 36px; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; }
+.dk-nb[disabled] { opacity: .3; cursor: default; }
+.dk-nb svg { width: 20px; height: 20px; }
+/* 글자 5단계 · 굵기 3단계: 노트북의 모든 글자를 이 중 하나로 (글자 크기 설정을 따라 같이 커지고 작아짐) */
+.dk { --dkfs: calc(14px * var(--fs, 1)); font-size: var(--dkfs); }
+/* 10px · 500 */
+.dk .ev small { font-size: calc(var(--dkfs) * .714) !important; font-weight: 500 !important; }
+/* 10px · 700 */
+.dk .bar,
+.dk .chip,
+.dk .ev-t,
+.dk .g-who,
+.dk .hol,
+.dk .tag,
+.dk .tt-b,
+.dk .tt-r b,
+.dk .tt-r i { font-size: calc(var(--dkfs) * .714) !important; font-weight: 700 !important; }
+/* 12px · 500 */
+.dk .lbl,
+.dk .ml-sub,
+.dk .nl-at,
+.dk .note,
+.dk .np small,
+.dk .pair-box span,
+.dk .pair-hero span,
+.dk .rl-note,
+.dk .todo-when { font-size: calc(var(--dkfs) * .857) !important; font-weight: 500 !important; }
+/* 12px · 700 */
+.dk .ac,
+.dk .badge,
+.dk .bk-count,
+.dk .chkline,
+.dk .dk-cm i,
+.dk .dk-cm small,
+.dk .dk-head span,
+.dk .dk-kv dd,
+.dk .dk-kv dt,
+.dk .dk-react span,
+.dk .g-filter button,
+.dk .g-head,
+.dk .gc-card span,
+.dk .gc-h,
+.dk .list-date,
+.dk .mh-sm,
+.dk .mi-l small,
+.dk .mi-more,
+.dk .mi-seg button,
+.dk .mt-count,
+.dk .nl-av,
+.dk .nl-t small,
+.dk .note b,
+.dk .rt-meta,
+.dk .rt-total span,
+.dk .rules-meta,
+.dk .sm-g,
+.dk .sm-it span,
+.dk .tb-sm,
+.dk .weekdays span,
+.dk .wk-wd b,
+.dk .wx { font-size: calc(var(--dkfs) * .857) !important; font-weight: 700 !important; }
+/* 14px · 500 */
+.dk .dk-cform input,
+.dk .dk-empty p,
+.dk .dy-body,
+.dk .menu button,
+.dk .num,
+.dk .pair-box input,
+.dk .todo-list li,
+.dk .txt { font-size: calc(var(--dkfs) * 1) !important; font-weight: 500 !important; }
+/* 14px · 700 */
+.dk .btn,
+.dk .dk-cm p,
+.dk .dk-cta,
+.dk .gc-card b,
+.dk .memo-tabs button,
+.dk .mi-l b,
+.dk .mi-v,
+.dk .ml-text,
+.dk .new b,
+.dk .nl-t b,
+.dk .np b,
+.dk .pair-box b,
+.dk .rl-in,
+.dk .rt-top b,
+.dk .sm-it,
+.dk .wk-range span { font-size: calc(var(--dkfs) * 1) !important; font-weight: 700 !important; }
+/* 14px · 900 */
+.dk .mi-av,
+.dk .rl-card b { font-size: calc(var(--dkfs) * 1) !important; font-weight: 900 !important; }
+/* 17px · 700 */
+.dk .pair-hero b { font-size: calc(var(--dkfs) * 1.214) !important; font-weight: 700 !important; }
+/* 17px · 900 */
+.dk .rt-pct,
+.dk .rt-total small,
+.dk .wk-wd em { font-size: calc(var(--dkfs) * 1.214) !important; font-weight: 900 !important; }
+/* 28px · 900 */
+.dk .dk-head b,
+.dk .dk-navt em,
+.dk .gal-name,
+.dk .list-title,
+.dk .month-title,
+.dk .rt-total b,
+.dk .topbar h1,
+.dk .wk-title span { font-size: calc(var(--dkfs) * 2) !important; font-weight: 900 !important; }
