@@ -197,10 +197,23 @@ async function signInEmail(email, pw) {
 /* 같은 계정으로 다른 기기에서 로그인하면 기존 연결을 찾아줌 */
 async function findCouple() {
   const u = auth.currentUser; if (!u) return null;
-  const q = await fs.collection('couples').where('members', 'array-contains', u.uid).limit(1).get();
-  if (q.empty) return null;
-  const d = q.docs[0]; const role = (d.data().roles || {})[u.uid];
-  return role ? { cid: d.id, role, uid: u.uid } : null;
+  const q = await fs.collection('couples').where('members', 'array-contains', u.uid).limit(20).get();
+  // 혼자 만들어 둔 캘린더가 있어도, 상대와 이어진(두 사람) 캘린더를 먼저 고름 → 그다음 최근 것
+  const list = q.docs.map((d) => ({ d, v: d.data() })).filter(({ v }) => !v.endedAt && (v.roles || {})[u.uid])
+    .sort((x, y) => ((y.v.members || []).length - (x.v.members || []).length) || ((y.v.joinedAt || y.v.createdAt || 0) - (x.v.joinedAt || x.v.createdAt || 0)));
+  if (!list.length) return null;
+  const { d, v } = list[0];
+  return { cid: d.id, role: v.roles[u.uid], uid: u.uid, code: v.code || '', members: (v.members || []).length };
+}
+/* 이 기기에 저장된 캘린더가 상대와 이어져 있지 않으면, 같은 계정의 '두 사람 캘린더'로 옮겨 감 */
+async function fixCouple(c) {
+  const found = await findCouple().catch(() => null);
+  if (!found || found.cid === c.cid || found.members < 2) return false;
+  const cur = await fs.collection('couples').doc(c.cid).get().then((d) => (d.exists ? d.data() : null)).catch(() => null);
+  if (cur && !cur.endedAt && (cur.members || []).length >= 2) return false; // 지금 것도 연결돼 있으면 그대로
+  setInfo({ cid: found.cid, role: found.role, uid: found.uid, code: found.code });
+  hooks.resetLocal(found.cid, null);
+  return true;
 }
 
 /* ---------- 초대 코드 (숫자 4~8자리, 직접 정하거나 자동) ----------
@@ -395,12 +408,13 @@ function start(h) {
   auth.onAuthStateChanged(async (u) => {
     st.user = u;
     const c = info();
-    if (c && u && c.uid === u.uid) { subscribe(c.cid); return; }
+    if (c && u && c.uid === u.uid) { subscribe(c.cid); fixCouple(c).catch(() => {}); return; }
     if (c && !u) { st.status = 'signed-out'; hooks.onStatus(); return; }
-    if (!c && u) {
+    if (c && u && c.uid !== u.uid) setInfo(null); // 다른 계정으로 로그인: 예전 연결 기록은 버리고 이 계정의 연결을 찾음
+    if (u && !info()) {
       // 다른 기기에서 이미 연결해 둔 계정이면 자동으로 이어 붙임
       const found = await findCouple().catch(() => null);
-      if (found) { setInfo(found); hooks.resetLocal(found.cid, null); return; }
+      if (found) { setInfo({ cid: found.cid, role: found.role, uid: found.uid, code: found.code }); hooks.resetLocal(found.cid, null); return; }
       st.status = 'signed-in'; hooks.onStatus(); return;
     }
     st.status = 'off'; hooks.onStatus();
