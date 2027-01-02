@@ -1925,3 +1925,10 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 :root[data-theme="dark"] .tt-b.tev, :root[data-theme="dark"] .tt-b.rt.done { background: color-mix(in srgb, var(--c) 40%, transparent); }
 .hl-pick .hl-none { display: grid; place-items: center; background: var(--soft); color: var(--muted); }
 .hl-pick .hl-none .ico { width: 16px; height: 16px; }
+
+/* 제안 일정: 받은 사람의 답 칸 */
+.prop-ask { margin: 12px 0 4px; padding: 12px 14px; border-radius: var(--r, 12px); background: color-mix(in srgb, var(--c-prop, #9b7bf0) 12%, var(--bg)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prop-ask p { margin: 0; font-weight: 700; font-size: .875em; }
+.prop-ask div { display: flex; gap: 8px; }
+.prop-ask .btn { padding: 8px 14px; min-height: 0; }
+.dk .seg.sm#e-who button { padding-inline: 12px; }

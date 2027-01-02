@@ -150,7 +150,7 @@ const CLOUD = (() => { try { return JSON.parse(localStorage.getItem('nneow.cloud
 // 연결을 끊은 뒤에는 그동안 쓰던 캘린더(nneow.lastDb)를 그대로 보여주고, 다시 연결할 때 가져감
 const LEFT = !CLOUD && !!localStorage.getItem('nneow.lastDb');
 const KEY = CLOUD ? 'nneow.couple.' + CLOUD.cid : LEFT ? 'nneow.lastDb' : 'duo.store.v1';
-const DEFAULT_COLORS = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def' };
+const DEFAULT_COLORS = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def', proposal: '#9b7bf0' };
 const PALETTE = ['#e0707c', '#ff8fb1', '#f5a94a', '#f2cf4a', '#9ccc65', '#6dbb6d', '#4fc3b0', '#5bc0eb', '#5b8def', '#8e7cf0', '#b07cc6', '#9e9e9e'];
 
 function seed() {
@@ -303,7 +303,8 @@ async function loadWeather(force = false) {
 
 /* ================= 데이터 조회 ================= */
 // 공유 일정은 누가 공유했든 '내가 설정한 공유 색'으로 (상대 앱에서는 상대가 정한 색으로)
-const colorOf = (ev) => (ev.shared ? me().colors.shared : db.users[ev.owner].colors[ev.type || 'schedule']);
+/* 제안 일정: 상대에게도 보이지만 아직 합의 전. 보는 사람 각자의 '제안' 색으로 */
+const colorOf = (ev) => (ev.proposal ? me().colors.proposal || DEFAULT_COLORS.proposal : ev.shared ? me().colors.shared : db.users[ev.owner].colors[ev.type || 'schedule']);
 const covers = (ev, s) => ev.start <= s && ev.end >= s;
 const isTimed = (e) => !e.allDay && e.start === e.end && e.startTime;
 /* 내 캘린더: 내 일정 + 상대가 공유한 일정 / 상대 캘린더(⑤): 상대 일정 + 내가 공유한 일정 */
@@ -1672,13 +1673,13 @@ SCREENS.sync = () => {
 };
 
 /* ---------- ⑧ 컬러 설정 ---------- */
-const CAT = { schedule: '일정', plan: '계획', memo: '메모', shared: '공유' };
+const CAT = { schedule: '일정', plan: '계획', memo: '메모', shared: '공유', proposal: '제안' };
 SCREENS.colors = () => `
   <section class="screen">
     ${topbar('컬러 설정')}
     <div class="scroll">
       <ul class="menu">
-        ${Object.entries(CAT).map(([k, l]) => `<li><button data-act="pickColor" data-k="${k}">${l}<span class="swatch" style="--c:${me().colors[k]}"></span></button></li>`).join('')}
+        ${Object.entries(CAT).map(([k, l]) => `<li><button data-act="pickColor" data-k="${k}">${l}<span class="swatch" style="--c:${me().colors[k] || DEFAULT_COLORS[k]}"></span></button></li>`).join('')}
       </ul>
       <div class="menu-title">루틴 색 · 타임 테이블에서 한 루틴</div>
       <div class="rt-colors">${RT_COLORS.map((x) => `<button class="${x === rtColor() ? 'on' : ''}" style="background:${x}" data-act="rtColor" data-c="${x}" aria-label="루틴 색 고르기"></button>`).join('')}</div>
@@ -1760,7 +1761,8 @@ function eventSheet(ev) {
     <div class="switch-row">하루 종일<button class="switch ${e.allDay ? 'on' : ''}" id="e-allday"></button></div>
     <div class="date-row"><span>시작일</span><input type="date" id="e-start" class="date-pill" value="${e.start}" /></div><div class="date-row"><span>종료일</span><input type="date" id="e-end" class="date-pill" value="${e.end}" /></div>
     <div id="e-times" style="${e.allDay ? 'display:none' : ''}"><div class="date-row"><span>시작 시간</span><input type="time" id="e-st" class="date-pill" value="${e.startTime || '09:00'}" /></div><div class="date-row"><span>종료 시간</span><input type="time" id="e-et" class="date-pill" value="${e.endTime || '10:00'}" /></div></div>
-    <div class="switch-row">${esc(you().name)}와 공유<button class="switch ${e.shared ? 'on' : ''}" id="e-shared"></button></div>
+    <div class="switch-row">${esc(you().name)}와 공유<button class="switch ${e.shared && !e.proposal ? 'on' : ''}" id="e-shared"></button></div>
+    <div class="switch-row"><span>${esc(you().name)}에게 제안 <small style="color:var(--muted);font-weight:500">(합의 전, 상대도 봐요)</small></span><button class="switch ${e.proposal ? 'on' : ''}" id="e-proposal"></button></div>
     <div class="switch-row"><span>◢ 데드라인 <small style="color:var(--muted);font-weight:500">(마지막 날에 표시)</small></span><button class="switch ${e.deadline ? 'on' : ''}" id="e-deadline"></button></div>
     ${hlRow(e.ttColor)}
     <div class="field"><label>메모</label><textarea id="e-memo" rows="3" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div>
@@ -1768,12 +1770,12 @@ function eventSheet(ev) {
   `, {
     center: dkEv,
     bind: (sh) => {
-      if (dkEv) { sh.classList.add('dk-ev'); $$('#e-who button', sh).forEach((b) => b.onclick = () => { $$('#e-who button', sh).forEach((x) => x.classList.toggle('on', x === b)); $('#e-shared', sh).classList.toggle('on', b.dataset.v === '1'); }); }
+      if (dkEv) { sh.classList.add('dk-ev'); $$('#e-who button', sh).forEach((b) => b.onclick = () => { $$('#e-who button', sh).forEach((x) => x.classList.toggle('on', x === b)); $('#e-shared', sh).classList.toggle('on', b.dataset.v === '1'); $('#e-proposal', sh).classList.toggle('on', b.dataset.v === '2'); }); }
       if (!$('.hl-pick', sh)) { const m = $('#e-memo', sh); const at = m && (m.closest('.field') || m); if (at) at.insertAdjacentHTML('beforebegin', hlRow(e.ttColor)); }
       const showHl = () => { const f = $('.hl-field', sh); const a = $('#e-allday', sh); if (f) f.style.display = a && a.classList.contains('on') ? 'none' : ''; }; showHl();
       $$('.hl-pick button', sh).forEach((b) => b.onclick = () => $$('.hl-pick button', sh).forEach((x) => x.classList.toggle('on', x === b)));
       $$('#e-type button', sh).forEach((b) => b.onclick = () => { $$('#e-type button', sh).forEach((x) => x.classList.toggle('on', x === b)); });
-      $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.id === 'e-allday') { $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; showHl(); } });
+      $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.classList.contains('on') && (b.id === 'e-shared' || b.id === 'e-proposal')) { const o = $(b.id === 'e-shared' ? '#e-proposal' : '#e-shared', sh); if (o) o.classList.remove('on'); } if (b.id === 'e-allday') { $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; showHl(); } });
       if (isNew) setTimeout(() => $('#e-title', sh).focus(), 250);
     },
   });
@@ -1786,15 +1788,19 @@ function eventSheet(ev) {
     let st = $('#e-st', sh).value, et = $('#e-et', sh).value;
     if (!allDay && et && st && et <= st) et = `${pad(Math.min(23, +st.slice(0, 2) + 1))}:${st.slice(3)}`;
     const hlc = ($('.hl-pick .on', sh) || { dataset: {} }).dataset.c || '';
-    const data = { ...(e.ttOnly ? { ttOnly: true } : {}), ttColor: allDay ? '' : hlc, title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
+    const proposal = !!($('#e-proposal', sh) && $('#e-proposal', sh).classList.contains('on'));
+    const data = { ...(e.ttOnly ? { ttOnly: true } : {}), proposal, ttColor: allDay ? '' : hlc, title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
+    if (proposal) data.shared = true; // 제안도 상대 캘린더에 보임
     if (isNew) {
       db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: data.shared ? Date.now() : null, ...data });
-      if (data.shared) notify('event', `${me().name}님이 공유 일정을 추가했어요: ${title} (${fmtDate(start)})`);
+      if (proposal) notify('event', `${me().name}님이 일정을 제안했어요: ${title} (${fmtDate(start)})`);
+      else if (data.shared) notify('event', `${me().name}님이 공유 일정을 추가했어요: ${title} (${fmtDate(start)})`);
     } else {
       const t = db.events.find((x) => x.id === ev.id);
       if (data.shared && !t.shared) t.sharedAt = Date.now();
-      Object.assign(t, data);
-      if (data.shared) notify('event', `${me().name}님이 공유 일정을 수정했어요: ${title}`);
+      const wasProp = t.proposal; Object.assign(t, data);
+      if (proposal && !wasProp) notify('event', `${me().name}님이 일정을 제안했어요: ${title} (${fmtDate(start)})`);
+      else if (data.shared) notify('event', `${me().name}님이 ${proposal ? '제안 일정' : '공유 일정'}을 수정했어요: ${title}`);
     }
     save(); closeSheet(); render(); toast(isNew ? '일정을 등록했어요' : '수정했어요');
   };
@@ -1813,7 +1819,8 @@ function eventDetail(e) {
   openSheet(`
     <div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3>${esc(e.title)}</h3>${mine ? `<button class="icon-btn" data-act="editEvent">수정</button>` : '<span></span>'}</div>
     <div class="kv"><b>언제</b><span>${when}</span></div>
-    <div class="kv"><b>종류</b><span class="chip" style="--c:${colorOf(e)}">${e.shared ? '공유 · ' : ''}${CAT[e.type] || '일정'}</span></div>
+    <div class="kv"><b>종류</b><span class="chip" style="--c:${colorOf(e)}">${e.proposal ? '제안 · ' : e.shared ? '공유 · ' : ''}${CAT[e.type] || '일정'}</span></div>
+    ${e.proposal ? (mine ? `<div class="kv"><b>제안</b><span>${esc(you().name)}의 답을 기다리는 중</span></div>` : `<div class="prop-ask"><p>${esc(db.users[e.owner].name)}의 제안이에요</p><div><button class="btn ghost" data-act="propNo" data-id="${e.id}">거절</button><button class="btn" data-act="propYes" data-id="${e.id}">좋아요</button></div></div>`) : ''}
     ${e.deadline ? `<div class="kv"><b>마감</b><span>◢ ${fmtDate(e.end)}까지</span></div>` : ''}
     <div class="kv"><b>누구</b><span>${mine ? '내 일정' : esc(db.users[e.owner].name) + '의 일정'}</span></div>
     <div class="lbl-sm" style="margin-top:14px">메모</div>
@@ -2758,7 +2765,7 @@ function optionSheet(title, opts, cur, apply, labelFn) {
 }
 
 function colorSheet(k) {
-  const cur = me().colors[k];
+  const cur = me().colors[k] || DEFAULT_COLORS[k];
   openSheet(`<div class="sheet-head"><span></span><h3>${CAT[k]} 컬러</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
     <div class="palette">${PALETTE.map((c) => `<button data-act="colorPick" data-c="${c}" style="--c:${c}" class="${c === cur ? 'on' : ''}" aria-label="${c}"></button>`).join('')}</div>
     <div class="field"><label>직접 고르기</label><input type="color" id="c-custom" value="${cur}" style="height:52px;padding:6px" /></div>
@@ -3250,7 +3257,7 @@ function deskSetMenu() {
 SCREENS.myinfo = () => {
   const u = me();
   const base = ['#e0707c', '#f5a94a', '#6dbb6d', '#5b8def'];
-  const sw = (k) => { const cur = u.colors[k]; const cs = base.includes(cur) ? base : [cur, ...base];
+  const sw = (k) => { const cur = u.colors[k] || DEFAULT_COLORS[k]; const cs = base.includes(cur) ? base : [cur, ...base];
     return cs.map((c) => `<button class="mi-dot ${c === cur ? 'on' : ''}" style="--c:${c}" data-act="myColor" data-k="${k}" data-c="${c}" aria-label="${CAT[k]} 색"></button>`).join('') + `<button class="mi-more" data-act="pickColor" data-k="${k}">직접</button>`; };
   const seg = (k, opts, cur) => `<div class="mi-seg">${optEntries(opts).map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-act="mySet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const nOn = 'Notification' in window && Notification.permission === 'granted' && !notifOff();
@@ -3259,6 +3266,7 @@ SCREENS.myinfo = () => {
       <button class="mi-row" data-act="editNames"><i class="mi-av" style="--c:${u.colors.schedule}">${esc(u.name.slice(0, 1))}</i><span class="mi-l"><b>이름</b><small>LIST와 메모에 보여요 · 상대는 ${esc(you().name)}</small></span><span class="mi-v">${esc(u.name)}</span>${ICON.right}</button>
       <div class="mi-row"><span class="mi-l"><b>내 일정 색</b></span><span class="mi-dots">${sw('schedule')}</span></div>
       <div class="mi-row"><span class="mi-l"><b>함께 하는 일정 색</b><small>둘 다 보는 일정</small></span><span class="mi-dots">${sw('shared')}</span></div>
+      <div class="mi-row"><span class="mi-l"><b>제안 일정 색</b><small>합의 전, 상대에게 제안한 일정</small></span><span class="mi-dots">${sw('proposal')}</span></div>
       <div class="mi-row"><span class="mi-l"><b>루틴 색</b><small>타임테이블에서 한 루틴</small></span><span class="mi-dots">${RT_COLORS.map((c) => `<button class="mi-dot ${c === rtColor() ? 'on' : ''}" style="--c:${c}" data-act="rtColor" data-c="${c}" aria-label="루틴 색"></button>`).join('')}</span></div>
       <div class="mi-row"><span class="mi-l"><b>화면</b><small>밝은 화면 · 어두운 화면</small></span>${seg('theme', THEMES, u.theme)}</div>
       <div class="mi-row"><span class="mi-l"><b>글자 크기</b></span>${seg('fs', SIZES, u.fs || 1)}</div>
@@ -3369,7 +3377,7 @@ function deskEventHTML(e, isNew) {
     <div class="ev-rows">
       <div class="ev-row"><span>날짜</span><div><input type="date" id="e-start" class="date-pill" value="${e.start}" /><em>–</em><input type="date" id="e-end" class="date-pill" value="${e.end}" /></div></div>
       <div class="ev-row"><span>시간</span><div><span id="e-times" class="ev-times" style="${e.allDay ? 'display:none' : ''}"><input type="time" id="e-st" class="date-pill" value="${e.startTime || '09:00'}" /><em>–</em><input type="time" id="e-et" class="date-pill" value="${e.endTime || '10:00'}" /></span><button type="button" class="switch pill ${e.allDay ? 'on' : ''}" id="e-allday">하루 종일</button></div></div>
-      <div class="ev-row"><span>누구</span><div><div class="seg sm" id="e-who"><button type="button" data-v="0" class="${e.shared ? '' : 'on'}">나</button><button type="button" data-v="1" class="${e.shared ? 'on' : ''}">함께</button></div><button type="button" class="switch ${e.shared ? 'on' : ''}" id="e-shared" style="display:none"></button><small>함께 = ${esc(you().name)}의 캘린더에도 보여요</small></div></div>
+      <div class="ev-row"><span>누구</span><div><div class="seg sm" id="e-who"><button type="button" data-v="0" class="${e.shared || e.proposal ? '' : 'on'}">나</button><button type="button" data-v="1" class="${e.shared && !e.proposal ? 'on' : ''}">함께</button><button type="button" data-v="2" class="${e.proposal ? 'on' : ''}">제안</button></div><button type="button" class="switch ${e.shared && !e.proposal ? 'on' : ''}" id="e-shared" style="display:none"></button><button type="button" class="switch ${e.proposal ? 'on' : ''}" id="e-proposal" style="display:none"></button><small>함께 = 둘 다 정한 일정 · 제안 = ${esc(you().name)}에게 제안</small></div></div>
       <div class="ev-row"><span>종류</span><div><div class="seg sm" id="e-type"><button type="button" data-v="schedule" class="${e.type === 'schedule' ? 'on' : ''}">일정</button><button type="button" data-v="plan" class="${e.type === 'plan' ? 'on' : ''}">계획</button></div></div></div>
       <div class="ev-row"><span>마감</span><div><button type="button" class="switch pill ${e.deadline ? 'on' : ''}" id="e-deadline">◢ 데드라인</button><small>마지막 날에 표시</small></div></div>
       <div class="ev-row top"><span>메모</span><div><textarea id="e-memo" rows="2" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div></div>
@@ -3378,6 +3386,8 @@ function deskEventHTML(e, isNew) {
 }
 
 Object.assign(actions, {
+  propYes: (el) => { const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return; e.proposal = false; e.shared = true; e.agreedAt = Date.now(); notify('event', `${me().name}님이 제안을 받았어요: ${e.title}`); save(); closeSheet(); render(); toast('함께 하는 일정이 됐어요'); },
+  propNo: (el) => { const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return; e.proposal = false; e.shared = false; e.declinedAt = Date.now(); notify('event', `${me().name}님이 제안을 거절했어요: ${e.title}`); save(); closeSheet(); render(); toast('거절했어요'); },
   ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d, ttOnly: true }); }, // 타임 테이블 ＋ 로 만든 일정도 캘린더엔 안 올라감
   ttMemoSave: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); toast('저장했어요'); },
   myColor: (el) => setColor(el.dataset.k, el.dataset.c),

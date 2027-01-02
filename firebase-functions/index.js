@@ -55,8 +55,8 @@ async function widgetModel(t) {
     if (col === 'users') users[d.id.slice(7)] = o; else if (col === 'events') events.push(o); else if (col === 'pins') pins.push(o);
   });
   const today = kst(); const ym = today.slice(0, 7);
-  const me = users[role] || {}; const DEF = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def' };
-  const color = (e) => (e.shared ? (me.colors || {}).shared || DEF.shared : ((users[e.owner] || {}).colors || {})[e.type || 'schedule'] || DEF[e.type || 'schedule'] || DEF.schedule);
+  const me = users[role] || {}; const DEF = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def', proposal: '#9b7bf0' };
+  const color = (e) => (e.proposal ? (me.colors || {}).proposal || DEF.proposal : e.shared ? (me.colors || {}).shared || DEF.shared : ((users[e.owner] || {}).colors || {})[e.type || 'schedule'] || DEF[e.type || 'schedule'] || DEF.schedule);
   const vis = events.filter((e) => !e.ttOnly && (e.owner === role || (e.owner === other && e.shared))); // 타임 테이블 전용 일정은 위젯에도 안 보냄
   const pinAt = (e, d) => { const p = pins.find((x) => x.ev === e.id && x.owner === role && x.date === d); return p ? p.at || 1 : 0; };
   const item = (e, d) => ({ title: String(e.title || '').slice(0, 40), time: !e.allDay && e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : '', color: color(e), star: !!pinAt(e, d), done: !!(e.doneBy && e.doneBy[role]), shared: !!e.shared, partner: e.owner !== role });
