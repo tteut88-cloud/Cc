@@ -62,7 +62,7 @@ function openPop(el) {
   const items = POP[el.dataset.act](); popFrom = el; el.classList.add('pop-on');
   const r = el.getBoundingClientRect(); const side = el.closest('.dk-rail') ? 'right' : el.closest('.bottombar') ? 'up' : 'down';
   const p = document.createElement('div'); p.id = 'pop2'; p.className = 'pop2 ' + side; p.setAttribute('role', 'menu');
-  p.innerHTML = items.map(([a, ic, l], i) => `<button role="menuitem" data-act="popGo" data-do="${a}" style="--i:${i}"><span class="p2-ic">${ic}</span><span class="p2-l">${esc(l)}</span>${a.startsWith('L:') ? '<small>꾹</small>' : ''}</button>`).join('');
+  p.innerHTML = items.map(([a, ic, l], i) => `<button role="menuitem" data-act="popGo" data-do="${a}" aria-label="${esc(l)}${a.startsWith('L:') ? ' (꾹 누르기)' : ''}" style="--i:${i}"><span class="p2-ic">${ic}</span><span class="p2-l">${esc(l)}</span>${a.startsWith('L:') ? '<small>꾹</small>' : ''}</button>`).join('');
   document.body.appendChild(p);
   const w = p.offsetWidth, h = p.offsetHeight, m = 8, vw = innerWidth;
   let x, y;
@@ -3414,7 +3414,7 @@ document.addEventListener('click', (e) => {
   const pop = document.getElementById('pop2');
   if (pop && !e.target.closest('#pop2')) { const back = e.target.closest('[data-act]') === popFrom; closePop(); e.preventDefault(); e.stopPropagation(); if (back) return; return; } // 창 밖을 누르면 닫기만
   const el = e.target.closest('[data-act]'); if (!el) return;
-  if (POP[el.dataset.act] && el.closest('.bottombar, .dk-rail, .month-head')) { e.preventDefault(); e.stopPropagation(); openPop(el); return; }
+  if (POP[el.dataset.act] && el.closest(WIDE.matches ? '.dk-rail, .month-head' : '.bottombar')) { /* 휴대폰은 아래 바만 */ e.preventDefault(); e.stopPropagation(); openPop(el); return; }
   const fn = actions[el.dataset.act]; if (!fn) return;
   if (el.dataset.act === 'overlay') { if (e.target === el) closeSheet(); return; } // 시트 안 입력창 클릭은 그대로 둠
   if (el.dataset.act === 'moodAlertOk') { e.preventDefault(); actions.moodAlertOk(); return; }

@@ -1902,3 +1902,11 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .pop2 small { position: absolute; top: 4px; right: 8px; font-size: 10px; font-weight: 700; color: var(--muted); }
 .pop-on { background: var(--soft) !important; }
 @media (prefers-reduced-motion: reduce) { .pop2 { transition: none; } }
+/* 휴대폰 아래 바: 배경 없이 아이콘만 세로로 (누르기 기능이 버튼 바로 위, 꾹 누르기 기능이 그 위) */
+.pop2.up { flex-direction: column-reverse; gap: 10px; padding: 0; background: none; border: 0; box-shadow: none; }
+.pop2.up button { width: auto; padding: 0; }
+.pop2.up button:hover, .pop2.up button:focus-visible { background: none; }
+.pop2.up .p2-l, .pop2.up small { display: none; }
+.pop2.up .p2-ic { width: 52px; height: 52px; background: var(--surface, var(--bg)); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
+.pop2.up button:nth-child(2) .p2-ic { background: var(--fg); border-color: var(--fg); }
+.pop2.up .p2-ic .ico { width: 26px; height: 26px; }
