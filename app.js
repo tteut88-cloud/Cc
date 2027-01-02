@@ -1764,6 +1764,7 @@ function eventSheet(ev) {
     <div class="switch-row">${esc(you().name)}와 공유<button class="switch ${e.shared && !e.proposal ? 'on' : ''}" id="e-shared"></button></div>
     <div class="switch-row"><span>${esc(you().name)}에게 제안 <small style="color:var(--muted);font-weight:500">(합의 전, 상대도 봐요)</small></span><button class="switch ${e.proposal ? 'on' : ''}" id="e-proposal"></button></div>
     <div class="switch-row"><span>◢ 데드라인 <small style="color:var(--muted);font-weight:500">(마지막 날에 표시)</small></span><button class="switch ${e.deadline ? 'on' : ''}" id="e-deadline"></button></div>
+    <div class="switch-row tto-row"><span>타임 테이블에만 <small style="color:var(--muted);font-weight:500">(달력·LIST엔 안 보여요)</small></span><button class="switch ${e.ttOnly ? 'on' : ''}" id="e-ttonly"></button></div>
     ${hlRow(e.ttColor)}
     <div class="field"><label>메모</label><textarea id="e-memo" rows="3" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div>
     ${isNew ? '' : `<button class="btn danger block" data-act="deleteEvent">일정 삭제</button>`}
@@ -1772,7 +1773,7 @@ function eventSheet(ev) {
     bind: (sh) => {
       if (dkEv) { sh.classList.add('dk-ev'); $$('#e-who button', sh).forEach((b) => b.onclick = () => { $$('#e-who button', sh).forEach((x) => x.classList.toggle('on', x === b)); $('#e-shared', sh).classList.toggle('on', b.dataset.v === '1'); $('#e-proposal', sh).classList.toggle('on', b.dataset.v === '2'); }); }
       if (!$('.hl-pick', sh)) { const m = $('#e-memo', sh); const at = m && (m.closest('.field') || m); if (at) at.insertAdjacentHTML('beforebegin', hlRow(e.ttColor)); }
-      const showHl = () => { const f = $('.hl-field', sh); const a = $('#e-allday', sh); if (f) f.style.display = a && a.classList.contains('on') ? 'none' : ''; }; showHl();
+      const showHl = () => { const a = $('#e-allday', sh); const off = a && a.classList.contains('on'); $$('.hl-field, .tto-row', sh).forEach((f) => { f.style.display = off ? 'none' : ''; }); }; showHl();
       $$('.hl-pick button', sh).forEach((b) => b.onclick = () => $$('.hl-pick button', sh).forEach((x) => x.classList.toggle('on', x === b)));
       $$('#e-type button', sh).forEach((b) => b.onclick = () => { $$('#e-type button', sh).forEach((x) => x.classList.toggle('on', x === b)); });
       $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.classList.contains('on') && (b.id === 'e-shared' || b.id === 'e-proposal')) { const o = $(b.id === 'e-shared' ? '#e-proposal' : '#e-shared', sh); if (o) o.classList.remove('on'); } if (b.id === 'e-allday') { $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; showHl(); } });
@@ -1789,7 +1790,8 @@ function eventSheet(ev) {
     if (!allDay && et && st && et <= st) et = `${pad(Math.min(23, +st.slice(0, 2) + 1))}:${st.slice(3)}`;
     const hlc = ($('.hl-pick .on', sh) || { dataset: {} }).dataset.c || '';
     const proposal = !!($('#e-proposal', sh) && $('#e-proposal', sh).classList.contains('on'));
-    const data = { ...(e.ttOnly ? { ttOnly: true } : {}), proposal, ttColor: allDay ? '' : hlc, title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
+    const tto = !allDay && !!($('#e-ttonly', sh) && $('#e-ttonly', sh).classList.contains('on'));
+    const data = { ttOnly: tto, proposal, ttColor: allDay ? '' : hlc, title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
     if (proposal) data.shared = true; // 제안도 상대 캘린더에 보임
     if (isNew) {
       db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: data.shared ? Date.now() : null, ...data });
@@ -3380,6 +3382,7 @@ function deskEventHTML(e, isNew) {
       <div class="ev-row"><span>누구</span><div><div class="seg sm" id="e-who"><button type="button" data-v="0" class="${e.shared || e.proposal ? '' : 'on'}">나</button><button type="button" data-v="1" class="${e.shared && !e.proposal ? 'on' : ''}">함께</button><button type="button" data-v="2" class="${e.proposal ? 'on' : ''}">제안</button></div><button type="button" class="switch ${e.shared && !e.proposal ? 'on' : ''}" id="e-shared" style="display:none"></button><button type="button" class="switch ${e.proposal ? 'on' : ''}" id="e-proposal" style="display:none"></button><small>함께 = 둘 다 정한 일정 · 제안 = ${esc(you().name)}에게 제안</small></div></div>
       <div class="ev-row"><span>종류</span><div><div class="seg sm" id="e-type"><button type="button" data-v="schedule" class="${e.type === 'schedule' ? 'on' : ''}">일정</button><button type="button" data-v="plan" class="${e.type === 'plan' ? 'on' : ''}">계획</button></div></div></div>
       <div class="ev-row"><span>마감</span><div><button type="button" class="switch pill ${e.deadline ? 'on' : ''}" id="e-deadline">◢ 데드라인</button><small>마지막 날에 표시</small></div></div>
+      <div class="ev-row tto-row"><span>보기</span><div><button type="button" class="switch pill ${e.ttOnly ? 'on' : ''}" id="e-ttonly">타임 테이블에만</button><small>달력·LIST엔 안 보여요</small></div></div>
       <div class="ev-row top"><span>메모</span><div><textarea id="e-memo" rows="2" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div></div>
     </div>
     <div class="ev-foot">${isNew ? '' : '<button class="btn ghost ev-del" data-act="deleteEvent">삭제</button>'}<span class="sp"></span><button class="btn ghost" data-act="close">취소</button><button class="btn" data-act="saveEvent">${isNew ? '만들기' : '저장'}</button></div>`;
