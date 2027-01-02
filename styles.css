@@ -1932,3 +1932,13 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .prop-ask div { display: flex; gap: 8px; }
 .prop-ask .btn { padding: 8px 14px; min-height: 0; }
 .dk .seg.sm#e-who button { padding-inline: 12px; }
+
+/* ＋ 버튼: + 표시를 버튼 한가운데에 (글자 줄이 생겨 위로 밀리던 것 고침) */
+.dk .dk-plus { position: relative; }
+.dk .dk-plus::before { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* 노트북 달력 머리줄 아이콘: 모두 36 칸 · 22 아이콘, 켜짐은 옅은 바탕 */
+.dk .month-head .smile-btn .face, .dk .month-head .smile-btn .cat { width: 22px; height: 22px; }
+.dk .month-head .mh-right .link-ico { width: 22px; height: 22px; }
+.dk .month-head .mh-right .icon-btn { border-radius: 10px; }
+.dk .month-head .mh-right .icon-btn.on { background: var(--soft); color: var(--fg); opacity: 1; }
+.dk .month-head .mh-right { gap: 6px; } /* 얼굴 · 검색 · 클립 · 데이트 캘린더 간격 모두 6 */

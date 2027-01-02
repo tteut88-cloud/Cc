@@ -44,7 +44,7 @@ const FI = {
   photoCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4"/><path d="M6.5 17l3.5-3.5 2.5 2.5 1.8-1.8 3.2 2.8"/><circle cx="15.5" cy="10.2" r="1.3"/>'),
   eventCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13.5h4M7.5 16.5h7"/>'),
   dateOnly: I('<path d="M4 5h16l-6 7.5V19l-4-1.8v-4.7z"/><path d="M17.6 15.6l-1.6-1.5a1 1 0 0 1 1.6-1.3 1 1 0 0 1 1.6 1.3z" fill="currentColor"/>'),
-  dateCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 17.6l-2.4-2.3a1.5 1.5 0 0 1 2.4-1.8 1.5 1.5 0 0 1 2.4 1.8z" fill="currentColor"/>'),
+  dateCal: I('<rect x="4" y="5" width="16" height="15" rx="4"/><path d="M12 16.5l-2-1.9a1.3 1.3 0 0 1 2-1.6 1.3 1.3 0 0 1 2 1.6z"/>'),
 };
 /* 버튼 하나 = 두 기능 (누르기 · 꾹 누르기). 누르면 두 아이콘이 떠서 고름. 'L:' 는 꾹 누르기 기능 */
 const POP = {
@@ -1030,7 +1030,7 @@ SCREENS.month = () => {
       <div class="mh-center"><button class="icon-btn" data-act="prevMonth" aria-label="이전 달">${ICON.left}</button>
       <button class="month-title" data-act="pickMonth"><small class="mh-sm">${typeof deskKind === 'function' && deskKind() === 'gal' ? '사진 달력' : '달력'}</small>${y}년 ${m + 1}월</button>
       <button class="icon-btn" data-act="nextMonth" aria-label="다음 달">${ICON.right}</button></div>
-      <span class="mh-right">${WIDE.matches ? `<button class="icon-btn" data-act="longGo" data-do="mood" aria-label="오늘 표정" title="오늘 표정">${FI.mood}</button>` : ''}<button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="${WIDE.matches ? '데이트만 보기' : '데이트 캘린더'}" title="${WIDE.matches ? '데이트만 보기' : ''}"><span class="link-ico"></span></button>${WIDE.matches ? `<button class="icon-btn ${S.dateMode ? 'on' : ''}" data-act="longGo" data-do="dateCal" aria-label="데이트 캘린더" title="데이트 캘린더">${FI.dateCal}</button>` : ''}</span>
+      <span class="mh-right"><button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="${WIDE.matches ? '데이트만 보기' : '데이트 캘린더'}" title="${WIDE.matches ? '데이트만 보기' : ''}"><span class="link-ico"></span></button>${WIDE.matches ? `<button class="icon-btn ${S.dateMode ? 'on' : ''}" data-act="longGo" data-do="dateCal" aria-label="데이트 캘린더" title="데이트 캘린더">${FI.dateCal}</button>` : ''}</span>
     </header>
     ${S.dateMode ? `<div class="date-bar"><span class="link-ico"></span><b>데이트 캘린더</b><span class="dl-leg"><i class="lg-no"></i>못 봐요</span><span class="dl-leg"><i class="lg-must"></i>꼭 봐요</span><button data-act="dateDone">완료</button></div>` : ''}
     ${S.rangeStart && S.rangeEnd ? `<div class="range-pop" id="range-pop"><button data-act="rangeToggle" data-v="event" class="rp-opt ${S.rangeEv !== false ? 'on' : ''}"><i></i>연속 일정</button><button data-act="rangeToggle" data-v="deadline" class="rp-opt ${S.rangeDl ? 'on' : ''}"><i></i>◢ 데드라인</button><button data-act="rangeGo" class="rp-go">입력하기</button></div>` : ''}
