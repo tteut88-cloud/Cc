@@ -307,9 +307,10 @@ const colorOf = (ev) => (ev.shared ? me().colors.shared : db.users[ev.owner].col
 const covers = (ev, s) => ev.start <= s && ev.end >= s;
 const isTimed = (e) => !e.allDay && e.start === e.end && e.startTime;
 /* 내 캘린더: 내 일정 + 상대가 공유한 일정 / 상대 캘린더(⑤): 상대 일정 + 내가 공유한 일정 */
-function visibleEvents(owner = S.viewPartner ? YOU : ME) {
+/* 타임 테이블에서 적은 일정(ttOnly)은 타임 테이블에만 보이고 캘린더에는 올라가지 않음 */
+function visibleEvents(owner = S.viewPartner ? YOU : ME, withTt = false) {
   const other = owner === ME ? YOU : ME;
-  return db.events.filter((e) => e.owner === owner || (e.owner === other && e.shared));
+  return db.events.filter((e) => (withTt || !e.ttOnly) && (e.owner === owner || (e.owner === other && e.shared)));
 }
 function visibleDeadlines(owner = S.viewPartner ? YOU : ME) {
   return db.deadlines.filter((d) => d.owner === owner || d.shared);
@@ -668,6 +669,8 @@ function bottomBar() {
 /* ---------- 타임 테이블 (두 번째 버튼): 하루 24시간 × 10분 칸 + 고정 루틴 ---------- */
 const RT_COLOR = '#3fb68b';
 const RT_COLORS = [RT_COLOR, '#5b8def', '#ff8fb1', '#f5a94a', '#9b7bf0', '#111111']; // 루틴 색은 설정에서 고름
+const HL_COLORS = ['#ffd43b', '#8ce99a', '#ff8fb1', '#74c0fc', '#ffa94d', '#b197fc']; // 타임 테이블 형광펜 색 (노랑·초록·분홍·파랑·주황·보라)
+const hlRow = (cur) => `<div class="field hl-field"><label>타임 테이블 색</label><div class="rt-colors hl-pick"><button type="button" class="hl-none ${cur ? '' : 'on'}" data-c="" aria-label="기본 색">${ICON.x}</button>${HL_COLORS.map((c) => `<button type="button" class="${c === cur ? 'on' : ''}" style="background:${c}" data-c="${c}" aria-label="형광펜 색 ${c}"></button>`).join('')}</div></div>`;
 const rtColor = (who = ME) => db.users[who].routineColor || RT_COLOR;
 const rtDaysLabel = (d) => d.length === 7 ? '매일' : d.join() === '1,2,3,4,5' ? '평일' : d.join() === '0,6' ? '주말' : d.map((i) => WD[i]).join(' ');
 const rtOn = (r, d) => d >= r.since && r.days.includes(parse(d).getDay()) && !(r.until && d > r.until);
@@ -684,15 +687,15 @@ function ttSegs(a, b) {
 const TT_ROW = 52;
 SCREENS.timetable = () => {
   const d = S.ttDate || todayStr(); const who = ttOwner();
-  const evs = visibleEvents().filter((e) => isTimed(e) && covers(e, d));
+  const evs = visibleEvents(undefined, true).filter((e) => isTimed(e) && covers(e, d));
   const rts = who === ME ? db.routines.filter((r) => r.owner === ME && rtOn(r, d)) : []; // 루틴은 나만 봄
   let rows = '';
   for (let h = 1; h <= 24; h++) rows += `<div class="tt-r ${h > 12 ? 'pm' : ''}"><b>${pad(h)}</b>${[0, 1, 2, 3, 4, 5].map((c) => `<i data-act="ttCell" data-m="${(h % 24) * 60 + c * 10}"></i>`).join('')}</div>`;
   // 일정과 루틴을 한데 모아, 시간이 겹치면 한 줄을 위아래로 나눠 씀
   const items = [
-    ...evs.map((e) => { const a = e.start < d ? 0 : Math.floor(toMin(e.startTime) / 5) * 5; return { a, b: e.end > d ? 1440 : Math.max(Math.ceil(toMin(e.endTime || e.startTime) / 5) * 5, a + 10), cls: `tev${pinOf(e.id, ME, d) ? ' pinned' : ''}`, style: `--c:${colorOf(e)}`, label: `${pinOf(e.id, ME, d) ? `<i class="star-mark">${ICON.starF}</i>` : ''}${esc(e.title)}`, act: 'openEvent', id: e.id }; }),
+    ...evs.map((e) => { const a = e.start < d ? 0 : Math.floor(toMin(e.startTime) / 5) * 5; return { a, b: e.end > d ? 1440 : Math.max(Math.ceil(toMin(e.endTime || e.startTime) / 5) * 5, a + 10), cls: `tev${pinOf(e.id, ME, d) ? ' pinned' : ''}`, style: `--c:${e.ttColor || colorOf(e)}`, label: `${pinOf(e.id, ME, d) ? `<i class="star-mark">${ICON.starF}</i>` : ''}${esc(e.title)}`, act: 'openEvent', id: e.id }; }),
     ...rts.map((r) => { const st = (rtLog(r, d) || {}).status;
-      return { a: toMin(r.start), b: toMin(r.end), cls: `rt ${st || ''}`, style: `--c:${rtColor(who)}`, label: `${st === 'done' ? ICON.check : st === 'skip' ? '' : ICON.repeat}${esc(r.title)}`, act: 'ttRoutine', id: r.id }; }),
+      return { a: toMin(r.start), b: toMin(r.end), cls: `rt ${st || ''}`, style: `--c:${r.color || rtColor(who)}`, label: `${st === 'done' ? ICON.check : st === 'skip' ? '' : ICON.repeat}${esc(r.title)}`, act: 'ttRoutine', id: r.id }; }),
   ].sort((x, y) => x.a - y.a || y.b - x.b);
   const lanes = []; let grp = [], gEnd = -1;
   const flush = () => { const n = Math.max(1, ...grp.map((g) => g.col + 1)); grp.forEach((g) => { g.n = n; }); grp = []; lanes.length = 0; };
@@ -716,7 +719,7 @@ SCREENS.timetable = () => {
 };
 after.timetable = (fresh) => {
   const g = $('#tt-scroll');
-  if (fresh) { const d = S.ttDate || todayStr(); const ms = [...visibleEvents().filter((e) => isTimed(e) && covers(e, d) && e.start === d).map((e) => toMin(e.startTime)), ...db.routines.filter((r) => r.owner === ME && ttOwner() === ME && rtOn(r, d)).map((r) => toMin(r.start))]; const h = d === todayStr() ? new Date().getHours() - 1 : ms.length ? Math.floor(Math.min(...ms) / 60) : 7; g.scrollTop = Math.max(0, Math.min(h, 23) - 1) * TT_ROW; } // 그 시간 줄이 맨 위에 let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
+  if (fresh) { const d = S.ttDate || todayStr(); const ms = [...visibleEvents(undefined, true).filter((e) => isTimed(e) && covers(e, d) && e.start === d).map((e) => toMin(e.startTime)), ...db.routines.filter((r) => r.owner === ME && ttOwner() === ME && rtOn(r, d)).map((r) => toMin(r.start))]; const h = d === todayStr() ? new Date().getHours() - 1 : ms.length ? Math.floor(Math.min(...ms) / 60) : 7; g.scrollTop = Math.max(0, Math.min(h, 23) - 1) * TT_ROW; } // 그 시간 줄이 맨 위에 let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
   // 좌우로 밀어도 날짜는 넘어가지 않음 (‹ › 로만)
 
   // 일정 블록을 오른쪽으로 밀면 그날 별표 (LIST 맨 위로)
@@ -768,14 +771,15 @@ function routineSheet(r, d) {
 /* 루틴 만들기 · 고치기 */
 function routineEditSheet(r, start, asRoutine = true, end) {
   const isNew = !r; let fixed = !isNew || asRoutine; const cur = r || { title: '', start: hm(start || 420), end: hm(end || Math.min((start || 420) + 30, 1440)), days: [0, 1, 2, 3, 4, 5, 6] };
-  let days = [...cur.days];
+  let days = [...cur.days]; let hl = cur.color || '';
   openSheet(`<div class="sheet-head"><button class="icon-btn" data-act="close">${ICON.x}</button><h3 id="rt-h">${isNew ? (fixed ? '고정 루틴 추가' : '새 일정') : '루틴 고치기'}</h3><button class="icon-btn" data-act="rtSave">${ICON.check}</button></div>
     <div class="field"><label>이름</label><input id="rt-title" maxlength="20" value="${esc(cur.title)}" placeholder="${fixed ? '예: 기상 스트레칭' : '무엇을 하나요?'}" enterkeyhint="done" /></div>
     <div class="field two"><div><label>시작</label><input id="rt-start" type="time" step="300" value="${cur.start}" /></div><div><label>끝</label><input id="rt-end" type="time" step="300" value="${cur.end === '24:00' ? '23:59' : cur.end}" /></div></div>
+    ${hlRow(hl)}
     ${isNew ? `<div class="switch-row"><span>고정 루틴 <small style="color:var(--muted);font-weight:500">(반복 요일마다 같은 자리에)</small></span><button class="switch ${fixed ? 'on' : ''}" data-act="rtFixed"></button></div>` : ''}
     <div class="field" id="rt-dayf" style="${fixed ? '' : 'display:none'}"><label>반복</label><div class="rt-days">${WD.map((w, i) => `<button type="button" class="${days.includes(i) ? 'on' : ''}" data-act="rtDay" data-i="${i}">${w}</button>`).join('')}</div></div>
     ${isNew ? `<p class="rt-sub" id="rt-hint" style="${fixed ? '' : 'display:none'}">오늘부터 반복 요일마다 같은 자리에 떠요</p>` : '<button class="btn block danger" data-act="rtDel">이 루틴 지우기</button>'}`,
-  { bind: (sh) => { if (isNew) setTimeout(() => { const i = $('#rt-title', sh); if (i) i.focus(); }, 250); } });
+  { bind: (sh) => { $$('.hl-pick button', sh).forEach((b) => b.onclick = () => { hl = b.dataset.c; $$('.hl-pick button', sh).forEach((x) => x.classList.toggle('on', x === b)); }); if (isNew) setTimeout(() => { const i = $('#rt-title', sh); if (i) i.focus(); }, 250); } });
   actions.rtFixed = (el) => { fixed = !fixed; el.classList.toggle('on', fixed); $('#rt-dayf', root).style.display = fixed ? '' : 'none'; $('#rt-hint', root).style.display = fixed ? '' : 'none'; $('#rt-h', root).textContent = fixed ? '고정 루틴 추가' : '새 일정'; };
   actions.rtDay = (el) => { const i = +el.dataset.i; days = days.includes(i) ? days.filter((x) => x !== i) : [...days, i].sort(); el.classList.toggle('on', days.includes(i)); };
   actions.rtSave = () => {
@@ -786,11 +790,11 @@ function routineEditSheet(r, start, asRoutine = true, end) {
     if (toMin(e) <= toMin(s)) { toast('끝나는 시간이 시작보다 늦어야 해요'); return; }
     if (isNew && !fixed) { // 그날 하루 일정으로 채우기
       const d = S.ttDate || todayStr();
-      db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: null, title, type: 'schedule', allDay: false, start: d, end: d, startTime: s, endTime: e === '24:00' ? '23:59' : e, shared: false, deadline: false, memo: '' });
+      db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: null, title, type: 'schedule', allDay: false, start: d, end: d, startTime: s, endTime: e === '24:00' ? '23:59' : e, shared: false, deadline: false, memo: '', ttOnly: true, ...(hl ? { ttColor: hl } : {}) });
       save(); closeSheet(); render(false, true); toast('일정을 채웠어요'); return;
     }
-    if (isNew) db.routines.push({ id: uid(), owner: ME, title, start: s, end: e, days, since: S.ttDate && S.ttDate > todayStr() ? S.ttDate : todayStr(), at: Date.now() });
-    else Object.assign(r, { title, start: s, end: e, days, editedAt: Date.now() });
+    if (isNew) db.routines.push({ id: uid(), owner: ME, title, start: s, end: e, days, since: S.ttDate && S.ttDate > todayStr() ? S.ttDate : todayStr(), at: Date.now(), ...(hl ? { color: hl } : {}) });
+    else { Object.assign(r, { title, start: s, end: e, days, editedAt: Date.now() }); if (hl) r.color = hl; else delete r.color; }
     save(); closeSheet(); render(false, true); toast(isNew ? '고정 루틴을 만들었어요' : '루틴을 고쳤어요');
   };
   actions.rtDel = () => confirmSheet('이 루틴을 지울까요?', '지금까지의 수행 기록도 함께 지워져요', '지우기', () => {
@@ -1758,14 +1762,18 @@ function eventSheet(ev) {
     <div id="e-times" style="${e.allDay ? 'display:none' : ''}"><div class="date-row"><span>시작 시간</span><input type="time" id="e-st" class="date-pill" value="${e.startTime || '09:00'}" /></div><div class="date-row"><span>종료 시간</span><input type="time" id="e-et" class="date-pill" value="${e.endTime || '10:00'}" /></div></div>
     <div class="switch-row">${esc(you().name)}와 공유<button class="switch ${e.shared ? 'on' : ''}" id="e-shared"></button></div>
     <div class="switch-row"><span>◢ 데드라인 <small style="color:var(--muted);font-weight:500">(마지막 날에 표시)</small></span><button class="switch ${e.deadline ? 'on' : ''}" id="e-deadline"></button></div>
+    ${hlRow(e.ttColor)}
     <div class="field"><label>메모</label><textarea id="e-memo" rows="3" placeholder="이 일정에 남길 메모">${esc(e.memo)}</textarea></div>
     ${isNew ? '' : `<button class="btn danger block" data-act="deleteEvent">일정 삭제</button>`}
   `, {
     center: dkEv,
     bind: (sh) => {
       if (dkEv) { sh.classList.add('dk-ev'); $$('#e-who button', sh).forEach((b) => b.onclick = () => { $$('#e-who button', sh).forEach((x) => x.classList.toggle('on', x === b)); $('#e-shared', sh).classList.toggle('on', b.dataset.v === '1'); }); }
+      if (!$('.hl-pick', sh)) { const m = $('#e-memo', sh); const at = m && (m.closest('.field') || m); if (at) at.insertAdjacentHTML('beforebegin', hlRow(e.ttColor)); }
+      const showHl = () => { const f = $('.hl-field', sh); const a = $('#e-allday', sh); if (f) f.style.display = a && a.classList.contains('on') ? 'none' : ''; }; showHl();
+      $$('.hl-pick button', sh).forEach((b) => b.onclick = () => $$('.hl-pick button', sh).forEach((x) => x.classList.toggle('on', x === b)));
       $$('#e-type button', sh).forEach((b) => b.onclick = () => { $$('#e-type button', sh).forEach((x) => x.classList.toggle('on', x === b)); });
-      $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.id === 'e-allday') $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; });
+      $$('.switch', sh).forEach((b) => b.onclick = () => { b.classList.toggle('on'); if (b.id === 'e-allday') { $('#e-times', sh).style.display = b.classList.contains('on') ? 'none' : ''; showHl(); } });
       if (isNew) setTimeout(() => $('#e-title', sh).focus(), 250);
     },
   });
@@ -1777,7 +1785,8 @@ function eventSheet(ev) {
     const allDay = $('#e-allday', sh).classList.contains('on');
     let st = $('#e-st', sh).value, et = $('#e-et', sh).value;
     if (!allDay && et && st && et <= st) et = `${pad(Math.min(23, +st.slice(0, 2) + 1))}:${st.slice(3)}`;
-    const data = { title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
+    const hlc = ($('.hl-pick .on', sh) || { dataset: {} }).dataset.c || '';
+    const data = { ...(e.ttOnly ? { ttOnly: true } : {}), ttColor: allDay ? '' : hlc, title, type: $('#e-type .on', sh).dataset.v, allDay, start, end, startTime: allDay ? '' : st, endTime: allDay ? '' : et, shared: $('#e-shared', sh).classList.contains('on'), deadline: $('#e-deadline', sh).classList.contains('on'), memo: $('#e-memo', sh).value.trim() };
     if (isNew) {
       db.events.push({ id: uid(), owner: ME, createdAt: Date.now(), sharedAt: data.shared ? Date.now() : null, ...data });
       if (data.shared) notify('event', `${me().name}님이 공유 일정을 추가했어요: ${title} (${fmtDate(start)})`);
@@ -3369,7 +3378,7 @@ function deskEventHTML(e, isNew) {
 }
 
 Object.assign(actions, {
-  ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d }); },
+  ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d, ttOnly: true }); }, // 타임 테이블 ＋ 로 만든 일정도 캘린더엔 안 올라감
   ttMemoSave: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); toast('저장했어요'); },
   myColor: (el) => setColor(el.dataset.k, el.dataset.c),
   mySet: (el) => { const k = el.dataset.k; me()[k] = k === 'fs' ? +el.dataset.v : el.dataset.v; save(); applyPrefs(); render(false, true); },

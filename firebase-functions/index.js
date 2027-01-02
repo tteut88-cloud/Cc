@@ -57,7 +57,7 @@ async function widgetModel(t) {
   const today = kst(); const ym = today.slice(0, 7);
   const me = users[role] || {}; const DEF = { schedule: '#e0707c', plan: '#f5a94a', memo: '#6dbb6d', shared: '#5b8def' };
   const color = (e) => (e.shared ? (me.colors || {}).shared || DEF.shared : ((users[e.owner] || {}).colors || {})[e.type || 'schedule'] || DEF[e.type || 'schedule'] || DEF.schedule);
-  const vis = events.filter((e) => e.owner === role || (e.owner === other && e.shared));
+  const vis = events.filter((e) => !e.ttOnly && (e.owner === role || (e.owner === other && e.shared))); // 타임 테이블 전용 일정은 위젯에도 안 보냄
   const pinAt = (e, d) => { const p = pins.find((x) => x.ev === e.id && x.owner === role && x.date === d); return p ? p.at || 1 : 0; };
   const item = (e, d) => ({ title: String(e.title || '').slice(0, 40), time: !e.allDay && e.startTime ? e.startTime + (e.endTime ? '–' + e.endTime : '') : '', color: color(e), star: !!pinAt(e, d), done: !!(e.doneBy && e.doneBy[role]), shared: !!e.shared, partner: e.owner !== role });
   const sortDay = (list, d) => list.sort((a, b) => (pinAt(b, d) ? 1 : 0) - (pinAt(a, d) ? 1 : 0) || pinAt(a, d) - pinAt(b, d) || (a.allDay || !a.startTime ? 0 : 1) - (b.allDay || !b.startTime ? 0 : 1) || String(a.startTime || '').localeCompare(String(b.startTime || '')));

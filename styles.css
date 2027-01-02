@@ -1917,3 +1917,11 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-rail .dk-sub { color: var(--muted); }
 .dk-rail .dk-sub:hover, .dk-rail .dk-sub.on { color: var(--fg); }
 .dk-rail .dk-sub svg { stroke-width: 2; }
+
+/* 타임 테이블: 형광펜처럼 — 투명한 색이 칸 줄 위로 비치고, 글씨는 진하게 */
+.tt-b.tev, .tt-b.rt.done { background: color-mix(in srgb, var(--c) 34%, transparent); color: var(--fg); border: 0; }
+.tt-b.tev.pinned { background: color-mix(in srgb, var(--c) 44%, transparent); }
+:root:not([data-theme="dark"]) .tt-b.tev, :root:not([data-theme="dark"]) .tt-b.rt.done { mix-blend-mode: multiply; }
+:root[data-theme="dark"] .tt-b.tev, :root[data-theme="dark"] .tt-b.rt.done { background: color-mix(in srgb, var(--c) 40%, transparent); }
+.hl-pick .hl-none { display: grid; place-items: center; background: var(--soft); color: var(--muted); }
+.hl-pick .hl-none .ico { width: 16px; height: 16px; }
