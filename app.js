@@ -1202,6 +1202,55 @@ SCREENS.split = () => {
     </div>
   </section>`;
 };
+/* ---------- 같이 보는 타임테이블 (노트북) ----------
+   왼쪽: 그날 두 사람 · 둘 다 비는 시간(바로 제안) / 가운데: 나 | 상대 두 줄 타임테이블, 함께 하는 일정은 두 줄에 걸쳐 한 번 */
+const SP_ROW = 56, SP_FROM = 7; // 7시부터
+function spFree(mine, yours, d) { // 8~23시 중 둘 다 비는 30분 이상
+  const busy = [...mine, ...yours].filter(isTimed).filter((e) => e.start === d).map((e) => [toMin(e.startTime), toMin(e.endTime || e.startTime) || toMin(e.startTime) + 60]).sort((a, b) => a[0] - b[0]);
+  const out = []; let cur = 8 * 60; const end = 23 * 60;
+  busy.forEach(([a, b]) => { if (a > cur && a - cur >= 30) out.push([cur, Math.min(a, end)]); cur = Math.max(cur, b); });
+  if (end - cur >= 30) out.push([cur, end]);
+  return out.filter(([a, b]) => b - a >= 30 && a < end);
+}
+const spHM = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+function spSide() {
+  const d = S.sel || todayStr();
+  const mine = visibleEvents(ME, true).filter((e) => covers(e, d)); const yours = visibleEvents(YOU, true).filter((e) => covers(e, d));
+  const free = spFree(mine, yours, d);
+  const card = (who, list) => { const u = db.users[who]; const timed = list.filter(isTimed).length; const ad = list.filter((e) => !isTimed(e));
+    return `<div class="sp-card"><div class="sp-who"><i style="--c:${u.colors.schedule}">${esc(u.name.slice(0, 1))}</i><b>${esc(u.name)}</b><span>${list.length ? `일정 ${list.length}개${timed ? ` · 시간 ${timed}` : ''}` : '비어 있어요'}</span></div>
+      ${ad.length ? `<div class="sp-ad">${ad.map((e) => `<button class="chip evc" style="--c:${colorOf(e)}" data-act="openEvent" data-id="${e.id}">${esc(e.title)}</button>`).join('')}</div>` : ''}</div>`; };
+  return `<section class="screen sp-side">${topbar('함께', '', fmtFull(d))}
+    <div class="scroll">
+      ${card(ME, mine)}${card(YOU, yours)}
+      <div class="sp-h">둘 다 비는 시간</div>
+      ${free.length ? `<ul class="sp-free">${free.map(([a, b]) => `<li><span>${timeLabel(spHM(a))} – ${timeLabel(spHM(b))}</span><small>${Math.round((b - a) / 30) / 2}시간</small><button data-act="spPropose" data-a="${a}" data-b="${b}">제안</button></li>`).join('')}</ul>` : '<p class="sp-none">겹치지 않는 빈 시간이 없어요</p>'}
+    </div></section>`;
+}
+function spMain() {
+  const d = S.sel || todayStr();
+  const mine = visibleEvents(ME, true).filter((e) => covers(e, d) && isTimed(e)); const yours = visibleEvents(YOU, true).filter((e) => covers(e, d) && isTimed(e));
+  const both = mine.filter((e) => e.shared); const bothIds = new Set(both.map((e) => e.id));
+  const H = 24 - SP_FROM; let rows = '';
+  for (let h = SP_FROM; h < 24; h++) rows += `<div class="sp-r"><b>${pad(h)}</b><i data-act="slot" data-hour="${h}"></i><i class="yo"></i></div>`;
+  const y = (m) => (m / 60 - SP_FROM) * SP_ROW;
+  const blk = (e, col) => { const a = Math.max(toMin(e.startTime), SP_FROM * 60), b = Math.max(toMin(e.endTime || e.startTime), a + 30);
+    return `<button class="sp-b ${col}${e.proposal ? ' prop' : ''}" style="--c:${e.ttColor || colorOf(e)};top:${y(a)}px;height:${Math.max(22, y(b) - y(a) - 2)}px" data-act="openEvent" data-id="${e.id}"><b>${e.proposal ? '제안 · ' : ''}${esc(e.title)}</b><small>${timeLabel(e.startTime)} – ${timeLabel(e.endTime || e.startTime)}</small></button>`; };
+  const free = spFree(visibleEvents(ME, true).filter((e) => covers(e, d)), visibleEvents(YOU, true).filter((e) => covers(e, d)), d);
+  const now = d === todayStr() ? (() => { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); return m >= SP_FROM * 60 ? `<div class="sp-now" style="top:${y(m)}px"></div>` : ''; })() : '';
+  return `<section class="screen sp-main">
+    ${topbar(`<span class="dk-navt"><button class="dk-nb" data-act="splitPrev" aria-label="전날">${ICON.left}</button><em>${fmtDate(d)}</em><button class="dk-nb" data-act="splitNext" aria-label="다음날">${ICON.right}</button></span>`, `<button class="dk-plus" data-act="spNew" aria-label="함께 하는 일정 추가">＋</button>`, '같이 보는 타임테이블')}
+    <div class="sp-head"><span></span><b><i style="--c:${me().colors.schedule}"></i>${esc(me().name)}</b><b><i style="--c:${you().colors.schedule}"></i>${esc(you().name)}</b></div>
+    <div class="scroll" id="sp-scroll"><div class="sp-grid" style="height:${H * SP_ROW}px">${rows}
+      <div class="sp-lay">
+        ${free.map(([a, b]) => `<div class="sp-free-b" style="top:${y(a)}px;height:${y(b) - y(a)}px"><span>둘 다 비어요</span></div>`).join('')}
+        ${mine.filter((e) => !bothIds.has(e.id)).map((e) => blk(e, 'me')).join('')}
+        ${yours.filter((e) => !bothIds.has(e.id)).map((e) => blk(e, 'yo')).join('')}
+        ${both.map((e) => blk(e, 'both')).join('')}
+        ${now}
+      </div></div></div>
+  </section>`;
+}
 after.split = (fresh) => { fitBars(app, '.chip.evc, .ev-t'); if (fresh) $('#tl-scroll').scrollTop = 8.5 * ROW; };
 
 /* ---------- ④ 메모: 모아보기 / 나누기 ---------- */
@@ -2974,7 +3023,7 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-lp
  * 메모: 왼쪽 버튼 줄 | 메모 목록 | 길게 쓰는 문서 (저장 · 보내기, 글자 고르면 서식, / 넣기)
  */
 const WIDE = window.matchMedia('(min-width: 1100px)');
-const DESK = { month: 'cal', day: 'cal', list: 'cal', memo: 'memo', memoView: 'memo', timetable: 'tt', routine: 'tt', gallery: 'gal', photo: 'gal',
+const DESK = { split: 'sp', month: 'cal', day: 'cal', list: 'cal', memo: 'memo', memoView: 'memo', timetable: 'tt', routine: 'tt', gallery: 'gal', photo: 'gal',
   settings: 'set', colors: 'set', sync: 'set', pair: 'set', notifs: 'set', rules: 'set', weekly: 'one', diary: 'diary', search: 'cal' };
 const deskKind = () => (WIDE.matches ? DESK[S.screen] : null);
 WIDE.addEventListener('change', () => render(true));
@@ -3041,6 +3090,13 @@ function deskRender(kind, scrollTop) {
     app.innerHTML = `<div class="dk dk-memo dk-diary">${deskRail('memo')}<aside class="dk-l">${SCREENS.memo()}</aside><main class="dk-m">${deskDiary()}</main></div>`;
     S.memoView = mv;
     $$(`.dk-l [data-date="${S.diaryDate}"]`).forEach((n) => n.classList.add('dk-on'));
+    return;
+  }
+  if (kind === 'sp') { // 같이 보는 타임테이블: 그날 두 사람 | 두 줄 타임테이블
+    const keepY = scrollTop === false && $('#sp-scroll') ? $('#sp-scroll').scrollTop : null;
+    if (!S.sel) S.sel = todayStr();
+    app.innerHTML = `<div class="dk dk-sp">${deskRail('sp')}<aside class="dk-l">${spSide()}</aside><main class="dk-m">${spMain()}</main></div>`;
+    const sc = $('#sp-scroll'); if (sc) sc.scrollTop = keepY != null ? keepY : Math.max(0, (9 - SP_FROM) * SP_ROW - 20);
     return;
   }
   if (kind === 'one') { // WEEKLY · 교환 메모: 버튼 줄 옆에 한 화면
@@ -3399,6 +3455,8 @@ Object.assign(actions, {
       save(); closeSheet(); render(); toast('거절했어요');
     }, true);
   },
+  spNew: () => eventSheet({ start: S.sel || todayStr(), end: S.sel || todayStr(), shared: true }),
+  spPropose: (el) => { const d = S.sel || todayStr(); const a = +el.dataset.a, b = Math.min(+el.dataset.b, a + 120); eventSheet({ start: d, end: d, startTime: spHM(a), endTime: spHM(b), shared: true, proposal: true }); },
   ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d, ttOnly: true }); }, // 타임 테이블 ＋ 로 만든 일정도 캘린더엔 안 올라감
   ttMemoSave: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); toast('저장했어요'); },
   myColor: (el) => setColor(el.dataset.k, el.dataset.c),
