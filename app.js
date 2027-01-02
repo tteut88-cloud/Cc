@@ -715,14 +715,10 @@ SCREENS.timetable = () => {
   </section>`;
 };
 after.timetable = (fresh) => {
-  const g = $('#tt-scroll'); let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
+  const g = $('#tt-scroll');
   if (fresh) { const d = S.ttDate || todayStr(); const ms = [...visibleEvents().filter((e) => isTimed(e) && covers(e, d) && e.start === d).map((e) => toMin(e.startTime)), ...db.routines.filter((r) => r.owner === ME && ttOwner() === ME && rtOn(r, d)).map((r) => toMin(r.start))]; const h = d === todayStr() ? new Date().getHours() - 1 : ms.length ? Math.floor(Math.min(...ms) / 60) : 7; g.scrollTop = Math.max(0, Math.min(h, 23) - 1) * TT_ROW; } // 그 시간 줄이 맨 위에 let x0 = 0, y0 = 0; // 좌우로 밀면 어제 / 내일
-  g.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  g.addEventListener('touchend', (e) => {
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    if (drag || e.target.closest('.tt-b')) return; // 블록 위에서 민 건 별표
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 300); (dx < 0 ? actions.ttNext : actions.ttPrev)(); }
-  });
+  // 좌우로 밀어도 날짜는 넘어가지 않음 (‹ › 로만)
+
   // 일정 블록을 오른쪽으로 밀면 그날 별표 (LIST 맨 위로)
   if (ttOwner() === ME) $$('.tt-b.tev', g).forEach((b) => swipeStar(b, () => togglePin(b.dataset.id, S.ttDate || todayStr())));
   // 루틴 블록을 오른쪽으로 밀면 수행 (한 번 더 밀면 수행 취소)
@@ -1029,7 +1025,7 @@ SCREENS.month = () => {
       <div class="mh-center"><button class="icon-btn" data-act="prevMonth" aria-label="이전 달">${ICON.left}</button>
       <button class="month-title" data-act="pickMonth"><small class="mh-sm">${typeof deskKind === 'function' && deskKind() === 'gal' ? '사진 달력' : '달력'}</small>${y}년 ${m + 1}월</button>
       <button class="icon-btn" data-act="nextMonth" aria-label="다음 달">${ICON.right}</button></div>
-      <span class="mh-right"><button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="데이트 캘린더"><span class="link-ico"></span></button></span>
+      <span class="mh-right">${WIDE.matches ? `<button class="icon-btn" data-act="longGo" data-do="mood" aria-label="오늘 표정" title="오늘 표정">${FI.mood}</button>` : ''}<button class="icon-btn" data-act="toSearch" aria-label="검색">${ICON.search}</button><button class="icon-btn clip-btn ${S.dateFilter || S.dateMode ? 'on' : ''}" data-act="dateFilter" data-lp="dateCal" aria-label="${WIDE.matches ? '데이트만 보기' : '데이트 캘린더'}" title="${WIDE.matches ? '데이트만 보기' : ''}"><span class="link-ico"></span></button>${WIDE.matches ? `<button class="icon-btn ${S.dateMode ? 'on' : ''}" data-act="longGo" data-do="dateCal" aria-label="데이트 캘린더" title="데이트 캘린더">${FI.dateCal}</button>` : ''}</span>
     </header>
     ${S.dateMode ? `<div class="date-bar"><span class="link-ico"></span><b>데이트 캘린더</b><span class="dl-leg"><i class="lg-no"></i>못 봐요</span><span class="dl-leg"><i class="lg-must"></i>꼭 봐요</span><button data-act="dateDone">완료</button></div>` : ''}
     ${S.rangeStart && S.rangeEnd ? `<div class="range-pop" id="range-pop"><button data-act="rangeToggle" data-v="event" class="rp-opt ${S.rangeEv !== false ? 'on' : ''}"><i></i>연속 일정</button><button data-act="rangeToggle" data-v="deadline" class="rp-opt ${S.rangeDl ? 'on' : ''}"><i></i>◢ 데드라인</button><button data-act="rangeGo" class="rp-go">입력하기</button></div>` : ''}
@@ -2441,6 +2437,7 @@ const actions = {
   toMonth: () => go('month'),
   toSearch: () => (WIDE.matches ? deskSearch() : go('search')),
   toMemo: () => { closeSheet(); go('memo'); },
+  longGo: (el) => { const f = LONG[el.dataset.do]; if (f) f(el); }, // 노트북: 꾹 누르기 기능을 옆 버튼으로
   popGo: (el) => { const from = popFrom; const k = el.dataset.do; closePop(); if (k.startsWith('L:')) { const f = LONG[k.slice(2)]; if (f) f(from); } else { const f = actions[k]; if (f) f(from); } },
   toGallery: () => go('gallery'),
   toTimetable: () => { closeSheet(); go('timetable', { ttDate: todayStr() }); },
@@ -2967,12 +2964,14 @@ function deskRail(kind) {
   const unread = unreadMemos();
   const b = (act, icon, on, label, extra = '') => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-label="${label}">${icon}${extra}</button>`;
   const memoOn = kind === 'memo' || S.screen === 'diary';
+  // 버튼 하나의 두 기능을 나란히: 왼쪽 = 누르기, 오른쪽 = 꾹 누르기 기능
+  const pair = (main, lp, icon, label, on) => `<div class="dk-pair">${main}<button class="dk-sub ${on ? 'on' : ''}" data-act="longGo" data-do="${lp}" aria-label="${label}" title="${label}">${icon}</button></div>`;
   return `<nav class="dk-rail"><button class="dk-logo" data-act="toMonth" aria-label="달력"><img src="assets/icons/icon-192.png" alt="" /></button>
-    ${b('toMemo', ICON.nbMemo, memoOn, '메모', unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : '')}
-    ${b('toTimetable', ICON.nbTable, kind === 'tt', '타임 테이블')}
-    ${b('togglePartner', ICON.nbCat, S.viewPartner, S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`)}
-    ${b('toGallery', ICON.nbPhoto, kind === 'gal', '갤러리')}
-    ${b('toSettings', ICON.nbSet, kind === 'set', '설정')}</nav>`;
+    ${pair(b('toMemo', ICON.nbMemo, memoOn, '메모', unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : ''), 'square', FI.week, 'WEEKLY', S.screen === 'weekly')}
+    ${pair(b('toTimetable', ICON.nbTable, kind === 'tt' && S.screen !== 'routine', '타임 테이블'), 'routine', FI.routine, 'ROUTINE', S.screen === 'routine')}
+    ${pair(b('togglePartner', ICON.nbCat, S.viewPartner, S.viewPartner ? '내 캘린더로' : `${esc(you().name)} 캘린더로`), 'toList', FI.list, 'LIST', S.screen === 'list')}
+    ${pair(b('toGallery', ICON.nbPhoto, kind === 'gal', '갤러리'), 'bars', FI.split, '나눠 보기', S.screen === 'split')}
+    ${pair(b('toSettings', ICON.nbSet, kind === 'set', '설정'), 'circle', FI.progress, `${esc(you().name)}의 오늘`, false)}</nav>`;
 }
 function deskRender(kind, scrollTop) {
   if (kind === 'cal') {
@@ -3416,7 +3415,7 @@ document.addEventListener('click', (e) => {
   const pop = document.getElementById('pop2');
   if (pop && !e.target.closest('#pop2')) { const back = e.target.closest('[data-act]') === popFrom; closePop(); e.preventDefault(); e.stopPropagation(); if (back) return; return; } // 창 밖을 누르면 닫기만
   const el = e.target.closest('[data-act]'); if (!el) return;
-  if (POP[el.dataset.act] && el.closest(WIDE.matches ? '.dk-rail, .month-head' : '.bottombar')) { /* 휴대폰은 아래 바만 */ e.preventDefault(); e.stopPropagation(); openPop(el); return; }
+  if (POP[el.dataset.act] && !WIDE.matches && el.closest('.bottombar')) { /* 휴대폰 아래 바만. 노트북은 두 버튼을 나란히 둠 */ e.preventDefault(); e.stopPropagation(); openPop(el); return; }
   const fn = actions[el.dataset.act]; if (!fn) return;
   if (el.dataset.act === 'overlay') { if (e.target === el) closeSheet(); return; } // 시트 안 입력창 클릭은 그대로 둠
   if (el.dataset.act === 'moodAlertOk') { e.preventDefault(); actions.moodAlertOk(); return; }

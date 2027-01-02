@@ -1331,7 +1331,7 @@ button:active { scale: .97; } /* transform 대신 scale: 원래 위치 잡는 tr
 
 /* ===== v70 노트북 화면 (가로 1100px 이상) ===== */
 html.desk #app { max-width: none; border: 0; }
-.dk { --r: 12px; --rs: 6px; --c-rail: 76px; --c-side: 340px; display: grid; grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); height: 100dvh; min-height: 0; }
+.dk { --r: 12px; --rs: 6px; --c-rail: 104px; --c-side: 340px; display: grid; grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr) var(--c-side); height: 100dvh; min-height: 0; }
 .dk.dk-memo { grid-template-columns: var(--c-rail) var(--c-side) minmax(0, 1fr); }
 .dk > * { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .dk .bottombar { display: none; }
@@ -1910,3 +1910,10 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .pop2.up .p2-ic { width: 52px; height: 52px; background: var(--surface, var(--bg)); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
 .pop2.up button:nth-child(2) .p2-ic { background: var(--fg); border-color: var(--fg); }
 .pop2.up .p2-ic .ico { width: 26px; height: 26px; }
+/* 노트북 레일: 버튼 하나의 두 기능을 나란히 (왼쪽 누르기 · 오른쪽 꾹 누르기 기능). 각 40 · 사이 4 */
+.dk-pair { display: flex; gap: 4px; }
+.dk-rail .dk-pair button { width: 40px; height: 40px; }
+.dk-rail .dk-pair button svg { width: 22px; height: 22px; }
+.dk-rail .dk-sub { color: var(--muted); }
+.dk-rail .dk-sub:hover, .dk-rail .dk-sub.on { color: var(--fg); }
+.dk-rail .dk-sub svg { stroke-width: 2; }
