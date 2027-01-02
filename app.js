@@ -633,7 +633,7 @@ SCREENS.weekly = () => {
   return `
   <section class="screen wk-screen">
     ${typeof deskKind === 'function' && deskKind()
-      ? topbar(`WEEKLY<span class="wk-range"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`, '<button class="dk-plus" data-act="newEvent" aria-label="새 일정">＋</button>', '이번 주')
+      ? topbar(`<span class="tb-row">WEEKLY<span class="wk-range"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span></span>`, '<button class="dk-plus" data-act="newEvent" aria-label="새 일정">＋</button>', '이번 주')
       : topbar(`<span class="wk-title"><button data-act="weekPrev" aria-label="지난주">${ICON.left}</button><span data-act="weekNow">${title}</span><button data-act="weekNext" aria-label="다음 주">${ICON.right}</button></span>`)}
     <div class="wk-grid wk-head"><span></span>${head}</div>
     <div class="wk-grid wk-adrow"><span class="wk-catcell"></span>${ad}</div>

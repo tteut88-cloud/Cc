@@ -1984,3 +1984,7 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk .dk-r > .tt-screen .tt-scroll { padding-top: 0 !important; }
 .dk .dk-r > .tt-screen .tt-scroll .tt-r.head { height: 33px; flex-basis: 33px; }
 .dk .dk-r > .tt-screen .tt-scroll .tt-r.head i { align-items: center; }
+
+/* WEEKLY 머리줄: 제목 · 날짜 칸 · ＋ 버튼 세로 중심을 한 줄(40)에 */
+.dk .topbar h1 .tb-row { display: flex; align-items: center; height: 40px; }
+.dk .topbar h1 .tb-row .wk-range { vertical-align: 0; margin-left: 14px; height: 36px; }
