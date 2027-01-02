@@ -3387,7 +3387,15 @@ function deskEventHTML(e, isNew) {
 
 Object.assign(actions, {
   propYes: (el) => { const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return; e.proposal = false; e.shared = true; e.agreedAt = Date.now(); notify('event', `${me().name}님이 제안을 받았어요: ${e.title}`); save(); closeSheet(); render(); toast('함께 하는 일정이 됐어요'); },
-  propNo: (el) => { const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return; e.proposal = false; e.shared = false; e.declinedAt = Date.now(); notify('event', `${me().name}님이 제안을 거절했어요: ${e.title}`); save(); closeSheet(); render(); toast('거절했어요'); },
+  propNo: (el) => { // 거절하면 양쪽 캘린더에서 모두 빠지고, 만든 사람에게 알림
+    const e = db.events.find((x) => x.id === el.dataset.id); if (!e) return;
+    confirmSheet('이 제안을 거절할까요?', `${esc(e.title)} · 두 캘린더에서 모두 빠져요`, '거절', () => {
+      db.events = db.events.filter((x) => x.id !== e.id);
+      db.pins = db.pins.filter((x) => x.ev !== e.id);
+      notify('event', `${me().name}님이 제안을 거절했어요: ${e.title} (${fmtDate(e.start)})`);
+      save(); closeSheet(); render(); toast('거절했어요');
+    }, true);
+  },
   ttNewEvent: () => { const d = S.ttDate || todayStr(); eventSheet({ start: d, end: d, ttOnly: true }); }, // 타임 테이블 ＋ 로 만든 일정도 캘린더엔 안 올라감
   ttMemoSave: () => { const ta = $('#ttm-text'); if (ta) ta.blur(); toast('저장했어요'); },
   myColor: (el) => setColor(el.dataset.k, el.dataset.c),
