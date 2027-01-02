@@ -476,7 +476,8 @@ const FONTS = {
   himchan: { label: '인천교육힘찬', css: '"IncheonHimchan", "Apple SD Gothic Neo", sans-serif' },
 };
 const THEMES = { light: '화이트', pink: '핑크', cream: '크림', dark: '다크' };
-const SIZES = { 0.9: '작게', 1: '보통', 1.1: '크게' };
+const SIZES = { 0.8: '아주 작게', 0.9: '작게', 1: '보통', 1.1: '크게' };
+const optEntries = (o) => (o === SIZES ? Object.entries(o).sort((a, b) => a[0] - b[0]) : Object.entries(o)); // 글자 크기는 작은 것부터
 function applyPrefs() {
   const u = me();
   const root = document.documentElement;
@@ -2745,7 +2746,7 @@ function monthPicker(year) {
 
 function optionSheet(title, opts, cur, apply, labelFn) {
   openSheet(`<div class="sheet-head"><span></span><h3>${title}</h3><button class="icon-btn" data-act="close">${ICON.x}</button></div>
-    <div class="opt-list">${Object.entries(opts).map(([k, v]) => `<button data-act="optPick" data-k="${k}">${labelFn ? labelFn(k, v) : esc(typeof v === 'string' ? v : v.label)}${String(k) === String(cur) ? ICON.check : ''}</button>`).join('')}</div>`);
+    <div class="opt-list">${optEntries(opts).map(([k, v]) => `<button data-act="optPick" data-k="${k}">${labelFn ? labelFn(k, v) : esc(typeof v === 'string' ? v : v.label)}${String(k) === String(cur) ? ICON.check : ''}</button>`).join('')}</div>`);
   actions.optPick = (el) => { apply(el.dataset.k); save(); applyPrefs(); closeSheet(); render(); };
 }
 
@@ -3242,7 +3243,7 @@ SCREENS.myinfo = () => {
   const base = ['#e0707c', '#f5a94a', '#6dbb6d', '#5b8def'];
   const sw = (k) => { const cur = u.colors[k]; const cs = base.includes(cur) ? base : [cur, ...base];
     return cs.map((c) => `<button class="mi-dot ${c === cur ? 'on' : ''}" style="--c:${c}" data-act="myColor" data-k="${k}" data-c="${c}" aria-label="${CAT[k]} 색"></button>`).join('') + `<button class="mi-more" data-act="pickColor" data-k="${k}">직접</button>`; };
-  const seg = (k, opts, cur) => `<div class="mi-seg">${Object.entries(opts).map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-act="mySet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const seg = (k, opts, cur) => `<div class="mi-seg">${optEntries(opts).map(([v, l]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-act="mySet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const nOn = 'Notification' in window && Notification.permission === 'granted' && !notifOff();
   return `<section class="screen dk-mi">${topbar('내 정보', '', '상대에게 보이는 내 이름과 색')}<div class="scroll">
     <div class="mi-card">
