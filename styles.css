@@ -1885,3 +1885,20 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk .dk-m .dk-plus { margin-right: -4px; }
 .dk .topbar > :has(> .dk-plus) { padding-bottom: 0 !important; align-items: flex-end; }
 .dk .dk-l .dk-plus { margin-right: -1px; } /* 옆 칸 오른쪽 선(1px)만큼 → 칸 끝에서 24 */
+
+/* ===== 두 갈래 버튼: 누르면 '누르기 · 꾹 누르기' 두 기능이 아이콘으로 뜸 =====
+   아이콘 칸 48 · 아이콘 24 · 이름 12 · 두 칸 사이 6 */
+.pop2 { position: fixed; z-index: 60; display: flex; gap: 6px; padding: 8px; border-radius: 18px; background: var(--surface, var(--bg)); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .14); opacity: 0; transform: translateY(6px) scale(.96); transition: opacity .14s ease, transform .18s cubic-bezier(.2, .8, .3, 1); }
+.pop2.down { transform: translateY(-6px) scale(.96); }
+.pop2.right { flex-direction: column; transform: translateX(-6px) scale(.96); }
+.pop2.show { opacity: 1; transform: none; }
+.pop2 button { all: unset; cursor: pointer; position: relative; width: 76px; padding: 8px 4px 6px; box-sizing: border-box; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--fg); -webkit-tap-highlight-color: transparent; }
+.pop2 button:hover, .pop2 button:focus-visible { background: var(--soft); outline: none; }
+.pop2 button:active { transform: scale(.96); }
+.p2-ic { width: 48px; height: 48px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; }
+.pop2 button:nth-child(2) .p2-ic { background: var(--fg); color: var(--bg); } /* 꾹 누르기 기능은 검은 칸 */
+.p2-ic .ico { width: 24px; height: 24px; stroke-width: 2; }
+.p2-l { font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; white-space: nowrap; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+.pop2 small { position: absolute; top: 4px; right: 8px; font-size: 10px; font-weight: 700; color: var(--muted); }
+.pop-on { background: var(--soft) !important; }
+@media (prefers-reduced-motion: reduce) { .pop2 { transition: none; } }

@@ -27,6 +27,51 @@ const HOUR = 3600e3;
 
 /* ================= 아이콘 ================= */
 const I = (d, extra = '') => `<svg class="ico" viewBox="0 0 24 24" ${extra}>${d}</svg>`;
+/* 두 갈래 버튼 아이콘 (새로 그림): 24 격자 · 선 2 · 둥근 끝. 한 버튼의 '누르기'와 '꾹 누르기' 기능을 하나씩 */
+const FI = {
+  memo: I('<path d="M14 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7"/><path d="M14 4v3.5a2.5 2.5 0 0 0 2.5 2.5H20"/><path d="M8 13h6M8 16.5h4"/>'),
+  week: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7 14h10" stroke-width="3"/>'),
+  table: I('<rect x="3.5" y="4" width="17" height="16" rx="3.5"/><path d="M3.5 9h17M9 9v11"/><path d="M12 13h5.5" stroke-width="2.6"/>'),
+  routine: I('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.2v3.6h-3.6"/><path d="M9 12.2l2.2 2.2 4-4.2"/>'),
+  partner: I('<path d="M5 19.5V9.2L3.8 4.5l4.4 2.4a9 9 0 0 1 7.6 0l4.4-2.4L19 9.2v10.3"/><path d="M5 19.5h14"/><path d="M9.5 12.5v.5M14.5 12.5v.5" stroke-width="2.6"/><path d="M11 15.5h2"/>'),
+  list: I('<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4 6.2l1.2 1.2L7 5.5M4 11.7l1.2 1.2L7 11" /><circle cx="5.4" cy="17.5" r="1.3"/>'),
+  gallery: I('<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="9.7" r="1.6"/><path d="M4 16l4.5-4 3.5 3 2.5-2 5.5 4.5"/>'),
+  split: I('<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M12 4.5v15"/><path d="M6.5 9h3M6.5 12.5h3M14.5 9h3M14.5 12.5h3"/>'),
+  settings: I('<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/>'),
+  progress: I('<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5"/><path d="M12 7.5V12l3 2"/><path d="M3.8 8.6l.6.2M6 5.3l.4.5M9 3.9l.2.6" stroke-width="2.4"/>'),
+  mood: I('<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2q3.4 3.4 6.8 0"/><path d="M9 9.6v.6M15 9.6v.6" stroke-width="2.6"/>'),
+  photoCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4"/><path d="M6.5 17l3.5-3.5 2.5 2.5 1.8-1.8 3.2 2.8"/><circle cx="15.5" cy="10.2" r="1.3"/>'),
+  eventCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13.5h4M7.5 16.5h7"/>'),
+  dateOnly: I('<path d="M4 5h16l-6 7.5V19l-4-1.8v-4.7z"/><path d="M17.6 15.6l-1.6-1.5a1 1 0 0 1 1.6-1.3 1 1 0 0 1 1.6 1.3z" fill="currentColor"/>'),
+  dateCal: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 17.6l-2.4-2.3a1.5 1.5 0 0 1 2.4-1.8 1.5 1.5 0 0 1 2.4 1.8z" fill="currentColor"/>'),
+};
+/* 버튼 하나 = 두 기능 (누르기 · 꾹 누르기). 누르면 두 아이콘이 떠서 고름. 'L:' 는 꾹 누르기 기능 */
+const POP = {
+  smile: () => [['smile', S.photoMode ? FI.eventCal : FI.photoCal, S.photoMode ? '일정 달력' : '사진 달력'], ['L:mood', FI.mood, '오늘 표정']],
+  dateFilter: () => [['dateFilter', FI.dateOnly, S.dateFilter ? '모두 보기' : '데이트만 보기'], ['L:dateCal', FI.dateCal, '데이트 캘린더']],
+  toMemo: () => [['toMemo', FI.memo, '메모'], ['L:square', FI.week, 'WEEKLY']],
+  toTimetable: () => [['toTimetable', FI.table, '타임 테이블'], ['L:routine', FI.routine, 'ROUTINE']],
+  togglePartner: () => [['togglePartner', FI.partner, S.viewPartner ? '내 캘린더' : `${you().name} 캘린더`], ['L:toList', FI.list, 'LIST']],
+  toGallery: () => [['toGallery', FI.gallery, '갤러리'], ['L:bars', FI.split, '나눠 보기']],
+  toSettings: () => [['toSettings', FI.settings, '설정'], ['L:circle', FI.progress, `${you().name}의 오늘`]],
+};
+let popFrom = null; // 두 갈래 창을 연 버튼
+function closePop() { const p = document.getElementById('pop2'); if (p) p.remove(); if (popFrom) popFrom.classList.remove('pop-on'); popFrom = null; }
+function openPop(el) {
+  const same = popFrom === el; closePop(); if (same) return;
+  const items = POP[el.dataset.act](); popFrom = el; el.classList.add('pop-on');
+  const r = el.getBoundingClientRect(); const side = el.closest('.dk-rail') ? 'right' : el.closest('.bottombar') ? 'up' : 'down';
+  const p = document.createElement('div'); p.id = 'pop2'; p.className = 'pop2 ' + side; p.setAttribute('role', 'menu');
+  p.innerHTML = items.map(([a, ic, l], i) => `<button role="menuitem" data-act="popGo" data-do="${a}" style="--i:${i}"><span class="p2-ic">${ic}</span><span class="p2-l">${esc(l)}</span>${a.startsWith('L:') ? '<small>꾹</small>' : ''}</button>`).join('');
+  document.body.appendChild(p);
+  const w = p.offsetWidth, h = p.offsetHeight, m = 8, vw = innerWidth;
+  let x, y;
+  if (side === 'right') { x = r.right + 10; y = r.top + r.height / 2 - h / 2; }
+  else { x = r.left + r.width / 2 - w / 2; y = side === 'up' ? r.top - h - 10 : r.bottom + 8; }
+  p.style.left = Math.max(m, Math.min(vw - w - m, x)) + 'px'; p.style.top = Math.max(m, y) + 'px';
+  requestAnimationFrame(() => p.classList.add('show'));
+  const first = p.querySelector('button'); if (first && !matchMedia('(hover: none)').matches) first.focus({ preventScroll: true });
+}
 const ICON = {
   left: I('<path d="M15 5l-7 7 7 7"/>'),
   right: I('<path d="M9 5l7 7-7 7"/>'),
@@ -445,6 +490,7 @@ applyPrefs();
 
 /* ================= 네비게이션 ================= */
 function go(screen, opts = {}) {
+  closePop();
   if (screen === 'memo' && !('memoTab' in opts)) S.memoTab = 'all';
   Object.assign(S, opts);
   S.screen = screen;
@@ -2393,6 +2439,7 @@ const actions = {
   toMonth: () => go('month'),
   toSearch: () => (WIDE.matches ? deskSearch() : go('search')),
   toMemo: () => { closeSheet(); go('memo'); },
+  popGo: (el) => { const from = popFrom; const k = el.dataset.do; closePop(); if (k.startsWith('L:')) { const f = LONG[k.slice(2)]; if (f) f(from); } else { const f = actions[k]; if (f) f(from); } },
   toGallery: () => go('gallery'),
   toTimetable: () => { closeSheet(); go('timetable', { ttDate: todayStr() }); },
   ttPrev: () => { S.ttDate = addDays(S.ttDate || todayStr(), -1); if (deskKind()) S.sel = S.ttDate; render(false, true); },
@@ -3339,6 +3386,7 @@ Object.assign(actions, {
   },
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('pop2')) { e.preventDefault(); const f = popFrom; closePop(); if (f) f.focus(); return; }
   if (!WIDE.matches) return;
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('.dk-pal')) deskSearch(); return; }
   if (e.key === 'Escape' && $('.overlay')) { e.preventDefault(); closeSheet(); }
@@ -3363,7 +3411,10 @@ Object.assign(actions, {
 
 document.addEventListener('click', (e) => {
   if (lpFired || swallowClick) { lpFired = false; swallowClick = false; e.preventDefault(); e.stopPropagation(); return; }
+  const pop = document.getElementById('pop2');
+  if (pop && !e.target.closest('#pop2')) { const back = e.target.closest('[data-act]') === popFrom; closePop(); e.preventDefault(); e.stopPropagation(); if (back) return; return; } // 창 밖을 누르면 닫기만
   const el = e.target.closest('[data-act]'); if (!el) return;
+  if (POP[el.dataset.act] && el.closest('.bottombar, .dk-rail, .month-head')) { e.preventDefault(); e.stopPropagation(); openPop(el); return; }
   const fn = actions[el.dataset.act]; if (!fn) return;
   if (el.dataset.act === 'overlay') { if (e.target === el) closeSheet(); return; } // 시트 안 입력창 클릭은 그대로 둠
   if (el.dataset.act === 'moodAlertOk') { e.preventDefault(); actions.moodAlertOk(); return; }
