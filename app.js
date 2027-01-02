@@ -33,6 +33,7 @@ const FI = {
   week: I('<rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7 14h10" stroke-width="3"/>'),
   table: I('<rect x="3.5" y="4" width="17" height="16" rx="3.5"/><path d="M3.5 9h17M9 9v11"/><path d="M12 13h5.5" stroke-width="2.6"/>'),
   routine: I('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.2v3.6h-3.6"/><path d="M9 12.2l2.2 2.2 4-4.2"/>'),
+  catFill: I('<path d="M4.5 10.5V5l4.3 2.6a9 9 0 0 1 6.4 0L19.5 5v5.5A7.6 7.6 0 0 1 20.5 14c0 3.6-3.8 6-8.5 6s-8.5-2.4-8.5-6a7.6 7.6 0 0 1 1-3.5z" fill="currentColor"/>'), // 아래 바 고양이를 검게 칠한 모양
   partner: I('<path d="M5 19.5V9.2L3.8 4.5l4.4 2.4a9 9 0 0 1 7.6 0l4.4-2.4L19 9.2v10.3"/><path d="M5 19.5h14"/><path d="M9.5 12.5v.5M14.5 12.5v.5" stroke-width="2.6"/><path d="M11 15.5h2"/>'),
   list: I('<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><path d="M4 6.2l1.2 1.2L7 5.5M4 11.7l1.2 1.2L7 11" /><circle cx="5.4" cy="17.5" r="1.3"/>'),
   gallery: I('<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="9.7" r="1.6"/><path d="M4 16l4.5-4 3.5 3 2.5-2 5.5 4.5"/>'),
@@ -51,7 +52,7 @@ const POP = {
   dateFilter: () => [['dateFilter', FI.dateOnly, S.dateFilter ? '모두 보기' : '데이트만 보기'], ['L:dateCal', FI.dateCal, '데이트 캘린더']],
   toMemo: () => [['toMemo', FI.memo, '메모'], ['L:square', FI.week, 'WEEKLY']],
   toTimetable: () => [['toTimetable', FI.table, '타임 테이블'], ['L:routine', FI.routine, 'ROUTINE']],
-  togglePartner: () => [['togglePartner', FI.partner, S.viewPartner ? '내 캘린더' : `${you().name} 캘린더`], ['L:toList', FI.list, 'LIST']],
+  togglePartner: () => [['togglePartner', FI.catFill, S.viewPartner ? '내 캘린더' : `${you().name} 캘린더`], ['L:toList', FI.list, 'LIST']],
   toGallery: () => [['toGallery', FI.gallery, '갤러리'], ['L:bars', FI.split, '나눠 보기']],
   toSettings: () => [['toSettings', FI.settings, '설정'], ['L:circle', FI.progress, `${you().name}의 오늘`]],
 };

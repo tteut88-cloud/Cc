@@ -1910,7 +1910,3 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .pop2.up .p2-ic { width: 52px; height: 52px; background: var(--surface, var(--bg)); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
 .pop2.up button:nth-child(2) .p2-ic { background: var(--fg); border-color: var(--fg); }
 .pop2.up .p2-ic .ico { width: 26px; height: 26px; }
-/* 휴대폰 아래 바: 두 기능이 뜨는 동안 누른 버튼은 검은 동그라미(위 아이콘과 같은 모양) */
-.bottombar button.pop-on { background: none !important; }
-.bottombar button.pop-on::before { content: ""; position: absolute; width: 52px; height: 52px; border-radius: 50%; background: var(--fg); left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.bottombar button.pop-on .ico { position: relative; color: var(--bg); width: 28px; height: 28px; }
