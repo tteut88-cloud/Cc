@@ -707,9 +707,9 @@ SCREENS.timetable = () => {
   if (d === todayStr()) { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); const s = ttSegs(m, m + 1)[0]; now = `<div class="tt-now" style="--row:${s.row};--x:${(m % 60) / 10}"></div>`; }
   return `
   <section class="screen tt-screen">
-    ${topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`,
+    ${typeof deskKind === 'function' && deskKind() === 'cal' ? '' /* 노트북 달력 옆 칸: 고른 날은 달력에 보이니 머리줄 없음 */ : topbar(`<span class="wk-title"><button data-act="ttPrev" aria-label="어제">${ICON.left}</button><span data-act="ttToday">${fmtDate(d)}</span><button data-act="ttNext" aria-label="내일">${ICON.right}</button></span>`,
       typeof deskKind === 'function' && deskKind() === 'tt' && !S.viewPartner ? '<button class="dk-plus" data-act="ttNewEvent" aria-label="새 일정">＋</button>' : '',
-      typeof deskKind === 'function' ? (deskKind() === 'cal' ? '고른 날' : deskKind() === 'tt' ? '타임테이블 · 일정을 꾹 누르면 메모가 옆에 열려요' : '') : '')}
+      typeof deskKind === 'function' && deskKind() === 'tt' ? '타임테이블 · 일정을 꾹 누르면 메모가 옆에 열려요' : '')}
     <div class="scroll tt-scroll" id="tt-scroll"><div class="tt-grid" id="tt-grid">
       <div class="tt-r head"><b></b>${[10, 20, 30, 40, 50, 60].map((x) => `<i>${x}</i>`).join('')}</div>
       ${rows}

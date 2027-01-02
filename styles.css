@@ -1980,3 +1980,8 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .sp-free-b { position: absolute; left: 4px; right: 4px; border-radius: 6px; background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--fg) 5%, transparent) 6px 7px); pointer-events: none !important; }
 .sp-free-b span { position: absolute; right: 8px; top: 4px; font-size: 10px; font-weight: 700; color: var(--muted); }
 .sp-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--accent, #e0707c); pointer-events: none !important; }
+/* 노트북 달력 옆 타임테이블: 머리줄 없이, 분 눈금 줄 = 요일 줄(102~135), 첫 시간 줄 = 달력 첫 줄 */
+.dk .dk-r > .tt-screen { padding-top: 102px !important; }
+.dk .dk-r > .tt-screen .tt-scroll { padding-top: 0 !important; }
+.dk .dk-r > .tt-screen .tt-scroll .tt-r.head { height: 33px; flex-basis: 33px; }
+.dk .dk-r > .tt-screen .tt-scroll .tt-r.head i { align-items: center; }
