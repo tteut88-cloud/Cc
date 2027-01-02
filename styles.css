@@ -1742,7 +1742,6 @@ html.desk .overlay.center:has(.dk-ev) { align-items: center; padding-top: 24px; 
 .dk-l .list-screen { padding-top: 36px; }
 .dk .list-title-row { height: 34px; margin-top: 2px; padding-bottom: 0; align-items: center; }
 .dk-l .list-screen > .scroll, .dk-l #list-scroll { margin-top: 0; }
-.dk-l .todo-list { border-top: 1px solid var(--line); }
 .dk .wk-range { height: 32px; vertical-align: 4px; }
 .dk-gal .dk-l .topbar h1 .gal-name { display: inline; }
 .dk-memo .dk-l .memo-tabs { margin-top: 14px; }
